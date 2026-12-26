@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Agents · Krossa</title>
+  <script>
+    const next = "account.html#agent";
+    const session = localStorage.getItem("kx-session");
+    location.replace(session ? next : "signin.html?next=" + encodeURIComponent(next));
+  </script>
+</head>
+<body>
+  <p><a href="account.html#agent">Agent desk</a></p>
+</body>
+</html>

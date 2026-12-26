@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Market · Krossa</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-page="market">
+  <main class="wrap section">
+    <p class="kicker">Market</p>
+    <h1 id="market-title">Wholesale goods</h1>
+    <p class="lead" id="market-sub"></p>
+    <div class="tabs" id="market-tabs">
+      <button type="button" data-tab="goods" aria-pressed="true">Goods</button>
+      <button type="button" data-tab="requests" aria-pressed="false">Buyer Requests</button>
+    </div>
+
+    <section id="tab-goods">
+      <div class="row" style="margin-bottom:14px;align-items:stretch">
+        <input id="goods-q" placeholder="Search goods or city" style="flex:1 1 220px">
+        <select id="goods-cat" style="flex:1 1 200px"><option value="">All categories</option></select>
+        <a class="btn" href="account.html#seller" style="white-space:nowrap">Sell Goods</a>
+      </div>
+      <div class="grid-3" id="goods-list"></div>
+    </section>
+
+    <section id="tab-requests" hidden>
+      <div class="row" style="justify-content:space-between;margin-bottom:14px">
+        <h2 style="margin:0">Open requests</h2>
+        <button type="button" class="btn" id="open-request-modal">Add your request</button>
+      </div>
+      <div class="grid-3" id="request-list" style="margin-bottom:24px"></div>
+      <h2>Suppliers in this market</h2>
+      <p class="muted">Suppliers attend to buyer requests in the country market you are using.</p>
+      <div class="grid-3" id="supplier-list"></div>
+    </section>
+  </main>
+  <script src="js/data.js"></script><script src="js/app.js"></script>
+  <script>
+    window.pageInit = ({ D, money, store, market, marketId, session }) => {
+      const m = market();
+      const id = marketId();
+      const titleEl = document.getElementById("market-title");
+      const subEl = document.getElementById("market-sub");
+      const tabs = [...document.querySelectorAll("#market-tabs [data-tab]")];
+      const goodsQ = document.getElementById("goods-q");
+      const goodsCat = document.getElementById("goods-cat");
+      const goodsList = document.getElementById("goods-list");
+      const requestList = document.getElementById("request-list");
+      const supplierList = document.getElementById("supplier-list");
+
+      titleEl.textContent = m.name + " market";
+      subEl.textContent = "Prices in " + m.currency + ". Change location in the header.";
+      goodsCat.innerHTML += Object.keys(D.categories).map((c) => `<option>${c}</option>`).join("");
+
+      const tabFromHash = () => {
+        const hash = location.hash.replace("#", "");
+        if (hash === "requests" || hash === "buyer-requests") return "requests";
+        if (hash === "post") {
+          location.replace("post.html");
+          return "goods";
+        }
+        return "goods";
+      };
+
+      const showTab = (tab) => {
+        tabs.forEach((b) => b.setAttribute("aria-pressed", b.dataset.tab === tab));
+        document.getElementById("tab-goods").hidden = tab !== "goods";
+        document.getElementById("tab-requests").hidden = tab !== "requests";
+        const next = tab === "goods" ? "market.html" : "market.html#" + tab;
+        if ((tab === "goods" && location.hash) || (tab !== "goods" && location.hash !== "#" + tab)) {
+          history.replaceState(null, "", next);
+        }
+      };
+
+      const drawGoods = () => {
+        const text = goodsQ.value.toLowerCase();
+        const items = D.listings.filter((x) => x.market === id && (!goodsCat.value || x.cat === goodsCat.value) && (x.item + x.city + x.who).toLowerCase().includes(text));
+        goodsList.innerHTML = items.length ? items.map((g) => `
+          <a class="card" href="listing.html?id=${g.id}" style="text-decoration:none">
+            <img class="goods-photo" src="${g.image}" alt="${g.item}">
+            <div class="row"><span class="tag">${g.unit}</span>${g.verified ? '<span class="tag ok">Verified</span>' : ""}</div>
+            <h3>${g.item}</h3>
+            <p class="muted">${g.who} · ${g.city} · ${g.stock} left</p>
+            <p class="price">${money(g.currency, g.price)}</p>
+          </a>`).join("") : `<div class="panel">No listings in this market yet.</div>`;
+      };
+
+      const openAuthRequiredModal = (message = "You need to be signed in to make an offer on a buyer request.") => {
+        const prev = document.getElementById("kx-offer-modal");
+        if (prev) prev.remove();
+        const overlay = document.createElement("div");
+        overlay.id = "kx-offer-modal";
+        overlay.className = "modal-back";
+        overlay.innerHTML = `
+          <div class="modal panel stack" role="dialog" aria-modal="true" aria-labelledby="kx-offer-modal-title">
+            <div class="modal-head">
+              <h2 id="kx-offer-modal-title">Sign in required</h2>
+              <button type="button" class="icon-btn" id="kx-offer-close" aria-label="Close">✕</button>
+            </div>
+            <p class="muted" style="margin:0">${message}</p>
+            <div class="row" style="margin-top:6px">
+              <a class="btn" href="signin.html?next=${encodeURIComponent("market.html#requests")}">Sign in</a>
+              <a class="ghost" href="signup.html">Create account</a>
+            </div>
+          </div>`;
+        document.body.append(overlay);
+        const close = () => overlay.remove();
+        overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+        document.getElementById("kx-offer-close").onclick = close;
+      };
+
+      const openMakeOfferModal = (reqItem) => {
+        const user = session();
+        if (!user) { openAuthRequiredModal(); return; }
+        const prev = document.getElementById("kx-offer-modal");
+        if (prev) prev.remove();
+        const reqMarket = D.markets.find((x) => x.id === reqItem.market) || m;
+        const overlay = document.createElement("div");
+        overlay.id = "kx-offer-modal";
+        overlay.className = "modal-back";
+        overlay.innerHTML = `
+          <div class="modal panel stack" role="dialog" aria-modal="true" aria-labelledby="kx-offer-modal-title">
+            <div class="modal-head">
+              <h2 id="kx-offer-modal-title">Make an offer</h2>
+              <button type="button" class="icon-btn" id="kx-offer-close" aria-label="Close">✕</button>
+            </div>
+            <p class="note" style="margin:0"><b>${reqItem.item}</b> · ${reqItem.qty} · ${reqItem.city} (${reqMarket.name} Market)</p>
+            <form class="stack" id="kx-offer-form">
+              <label>Your offer price (${reqMarket.currency})<input type="number" name="price" min="1" required placeholder="e.g. 12000"></label>
+              <label>Quantity you can supply<input name="qty" required value="${reqItem.qty}"></label>
+              <label>Your shop or name<input name="supplier" required value="${user.name || ""}"></label>
+              <label>Phone<input name="phone" required value="${user.phone || ""}" placeholder="+234 800 000 0000"></label>
+              <label>Note or delivery terms<textarea name="note" placeholder="Ready for pickup or delivery within 24 hours" style="min-height:76px"></textarea></label>
+              <div class="row">
+                <button class="btn">Send offer</button>
+                <button type="button" class="ghost" id="kx-offer-cancel">Cancel</button>
+              </div>
+              <p class="muted" id="kx-offer-ok" style="margin:0"></p>
+            </form>
+          </div>`;
+        document.body.append(overlay);
+        const close = () => overlay.remove();
+        overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+        document.getElementById("kx-offer-close").onclick = close;
+        document.getElementById("kx-offer-cancel").onclick = close;
+        const offerForm = document.getElementById("kx-offer-form");
+        offerForm.onsubmit = (e) => {
+          e.preventDefault();
+          const offers = store.get("kx-request-offers", []);
+          offers.unshift({
+            id: "OFR-" + Date.now(),
+            requestId: reqItem.id,
+            requestItem: reqItem.item,
+            supplier: offerForm.supplier.value.trim(),
+            phone: offerForm.phone.value.trim(),
+            price: Number(offerForm.price.value),
+            currency: reqMarket.currency,
+            qty: offerForm.qty.value.trim(),
+            note: offerForm.note.value.trim(),
+            status: "Pending",
+            date: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+          });
+          store.set("kx-request-offers", offers);
+          document.getElementById("kx-offer-ok").textContent = "Offer sent to " + (reqItem.who || "the buyer") + ".";
+          offerForm.querySelector("button[type='submit'], button:not([type])").disabled = true;
+          setTimeout(close, 900);
+        };
+      };
+
+      const drawRequests = () => {
+        const extra = store.get("kx-buyer-requests", []);
+        const items = extra.concat(D.wanted).filter((w) => w.market === id);
+        requestList.innerHTML = items.length ? items.map((w) => `
+          <article class="card stack" style="align-content:space-between">
+            <div class="stack" style="gap:6px">
+              <div class="row" style="justify-content:space-between">
+                <span class="tag">${m.name} Market</span>
+                <span class="muted" style="font-size:0.82rem">${w.city}</span>
+              </div>
+              <h3>${w.item}</h3>
+              <p class="muted" style="margin:0">${w.qty}${w.who ? " · " + w.who : ""}</p>
+            </div>
+            <button type="button" class="btn full" data-make-offer="${w.id}">Make offer</button>
+          </article>`).join("") : `<div class="panel">No buyer requests in ${m.name} Market yet.</div>`;
+        requestList.querySelectorAll("[data-make-offer]").forEach((btn) => {
+          btn.onclick = () => {
+            const reqItem = items.find((x) => x.id === btn.dataset.makeOffer);
+            if (!reqItem) return;
+            if (!session()) openAuthRequiredModal();
+            else openMakeOfferModal(reqItem);
+          };
+        });
+      };
+
+      const drawSuppliers = () => {
+        const extra = store.get("kx-suppliers", []);
+        const items = extra.concat(D.suppliers).filter((s) => s.market === id);
+        supplierList.innerHTML = items.length ? items.map((s) => `
+          <article class="card">
+            <span class="tag ok">Supplier</span>
+            <h3>${s.name}</h3>
+            <p class="muted">${s.goods} · ${s.city}</p>
+          </article>`).join("") : `<div class="panel">No suppliers in ${m.name} Market yet.</div>`;
+      };
+
+      tabs.forEach((b) => b.onclick = () => showTab(b.dataset.tab));
+      goodsQ.oninput = goodsCat.onchange = drawGoods;
+      const openAddRequestModal = () => {
+        const user = session();
+        if (!user) { openAuthRequiredModal("You need to be signed in to post a buyer request."); return; }
+        const prev = document.getElementById("kx-request-modal");
+        if (prev) prev.remove();
+        const overlay = document.createElement("div");
+        overlay.id = "kx-request-modal";
+        overlay.className = "modal-back";
+        overlay.innerHTML = `
+          <div class="modal panel stack" role="dialog" aria-modal="true" aria-labelledby="kx-request-modal-title">
+            <div class="modal-head">
+              <h2 id="kx-request-modal-title">Add your request</h2>
+              <button type="button" class="icon-btn" id="kx-request-close" aria-label="Close">✕</button>
+            </div>
+            <p class="muted" style="margin:0">Choose the market you are requesting from.</p>
+            <form class="stack" id="request-form">
+              <label>Market<select name="market" id="request-market" required>${D.markets.map((x) => `<option value="${x.id}">${x.name} Market</option>`).join("")}</select></label>
+              <label>Goods needed<input name="item" required placeholder="Tomato paste"></label>
+              <label>Quantity<input name="qty" required placeholder="40 cartons"></label>
+              <label>City<select name="city" id="request-city"></select></label>
+              <label>Your name or shop<input name="who" required value="${user && user.name ? user.name : ""}" placeholder="Kossi Mart"></label>
+              <p class="muted" style="margin:0">Your name or shop is shown only to suppliers.</p>
+              <div class="row">
+                <button class="btn">Post request</button>
+                <button type="button" class="ghost" id="kx-request-cancel">Cancel</button>
+              </div>
+              <p class="muted" id="request-ok" style="margin:0"></p>
+            </form>
+          </div>`;
+        document.body.append(overlay);
+        const close = () => overlay.remove();
+        overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+        document.getElementById("kx-request-close").onclick = close;
+        document.getElementById("kx-request-cancel").onclick = close;
+        const requestMarket = document.getElementById("request-market");
+        const requestCity = document.getElementById("request-city");
+        const fillRequestCities = () => {
+          const marketCities = D.cities.filter((c) => c.market === requestMarket.value);
+          requestCity.innerHTML = marketCities.map((c) => `<option>${c.name}</option>`).join("");
+        };
+        requestMarket.value = id;
+        fillRequestCities();
+        requestMarket.onchange = fillRequestCities;
+        const requestForm = document.getElementById("request-form");
+        requestForm.onsubmit = (e) => {
+          e.preventDefault();
+          const extra = store.get("kx-buyer-requests", []);
+          extra.unshift({
+            id: "W-" + Date.now(),
+            item: requestForm.item.value.trim(),
+            qty: requestForm.qty.value.trim(),
+            city: requestForm.city.value,
+            who: requestForm.who.value.trim(),
+            market: requestForm.market.value
+          });
+          store.set("kx-buyer-requests", extra);
+          const posted = D.markets.find((x) => x.id === requestForm.market.value) || m;
+          document.getElementById("request-ok").textContent = "Request posted to " + posted.name + " Market.";
+          drawRequests();
+          setTimeout(close, 700);
+        };
+      };
+
+      document.getElementById("open-request-modal").onclick = openAddRequestModal;
+      window.addEventListener("hashchange", () => showTab(tabFromHash()));
+      drawGoods();
+      drawRequests();
+      drawSuppliers();
+      showTab(tabFromHash());
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Listing · Krossa</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-page="listing">
+  <main class="wrap section" id="main"></main>
+  <script src="js/data.js"></script><script src="js/app.js"></script>
+  <script>
+    window.pageInit = ({ D, money }) => {
+      const g = D.listings.find((x) => x.id === new URLSearchParams(location.search).get("id")) || D.listings[0];
+      main.innerHTML = `
+        <p class="kicker">${g.cat}</p>
+        <div class="grid-2">
+          <img class="goods-photo lg" src="${g.image}" alt="${g.item}">
+          <div class="stack">
+            <div class="row"><span class="tag">${g.unit}</span>${g.verified ? '<span class="tag ok">Verified</span>' : '<span class="tag warn">Review pending</span>'}</div>
+            <h1>${g.item}</h1>
+            <p class="price">${money(g.currency, g.price)} <span class="muted">per ${g.unit.slice(0, -1).toLowerCase()}</span></p>
+            <p>Minimum order ${g.min} · ${g.stock} available · ${g.city}</p>
+            <p class="muted">${g.who} · ${g.rating}★ (${g.reviews})</p>
+            ${g.grade ? `<p class="note">${g.grade} · ${g.origin} · ${g.pack}</p>` : ""}
+            <p class="muted">Phone is hidden until a deal is accepted.</p>
+            <button type="button" class="btn" id="open-offer-modal">Make an offer</button>
+            <a class="ghost" href="send.html?goods=${encodeURIComponent(g.item)}">Send these goods</a>
+            <a class="ghost" href="ride-results.html?from=${g.city === "Lagos" ? "ibadan" : "lagos"}&to=${(D.cities.find(c => c.name === g.city) || {}).id || "lagos"}&date=2026-12-28&range=7&pax=1">Ride to ${g.city}</a>
+          </div>
+        </div>`;
+
+      document.getElementById("open-offer-modal").onclick = () => {
+        const prev = document.getElementById("kx-listing-offer-modal");
+        if (prev) prev.remove();
+        const overlay = document.createElement("div");
+        overlay.id = "kx-listing-offer-modal";
+        overlay.className = "modal-back";
+        overlay.innerHTML = `
+          <div class="modal panel stack" role="dialog" aria-modal="true" aria-labelledby="kx-listing-offer-title">
+            <div class="modal-head">
+              <h2 id="kx-listing-offer-title">Make an offer</h2>
+              <button type="button" class="icon-btn" id="kx-listing-offer-close" aria-label="Close">✕</button>
+            </div>
+            <p class="muted" style="margin:0"><b>${g.item}</b> · Listed at ${money(g.currency, g.price)}. Seller has until the next market day to reply.</p>
+            <form class="stack" id="kx-listing-offer-form">
+              <label>Your offer per unit (${g.currency})<input type="number" name="price" value="${Math.round(g.price * 0.9)}" min="1" required></label>
+              <label>Quantity<input type="number" name="qty" min="${g.min}" value="${g.min}" required></label>
+              <div class="row">
+                <button class="btn">Send offer</button>
+                <button type="button" class="ghost" id="kx-listing-offer-cancel">Cancel</button>
+              </div>
+            </form>
+            <div class="panel stack" id="kx-listing-offer-reply" hidden style="box-shadow:none">
+              <h3 style="margin:0">Seller desk (demo)</h3>
+              <p id="kx-listing-offer-sum" style="margin:0"></p>
+              <div class="row">
+                <button type="button" class="btn" id="kx-listing-offer-accept">Accept</button>
+                <button type="button" class="ghost" id="kx-listing-offer-counter">Counter</button>
+                <button type="button" class="ghost" id="kx-listing-offer-decline">Decline</button>
+              </div>
+            </div>
+          </div>`;
+        document.body.append(overlay);
+        const close = () => overlay.remove();
+        overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+        document.getElementById("kx-listing-offer-close").onclick = close;
+        document.getElementById("kx-listing-offer-cancel").onclick = close;
+
+        const form = document.getElementById("kx-listing-offer-form");
+        const reply = document.getElementById("kx-listing-offer-reply");
+        const sum = document.getElementById("kx-listing-offer-sum");
+        form.onsubmit = (e) => {
+          e.preventDefault();
+          reply.hidden = false;
+          sum.textContent = money(g.currency, form.price.value) + " × " + form.qty.value + " = " + money(g.currency, form.price.value * form.qty.value);
+        };
+        document.getElementById("kx-listing-offer-accept").onclick = () => {
+          const total = form.price.value * form.qty.value;
+          location.href = `checkout.html?kind=market&listing=${g.id}&qty=${form.qty.value}&amount=${total}&currency=${encodeURIComponent(g.currency)}&title=${encodeURIComponent(g.item)}`;
+        };
+        document.getElementById("kx-listing-offer-counter").onclick = () => {
+          form.price.value = Math.round(g.price * 0.95);
+          sum.textContent = "Seller countered at " + money(g.currency, form.price.value);
+        };
+        document.getElementById("kx-listing-offer-decline").onclick = () => {
+          sum.textContent = "Seller declined. Try another price.";
+        };
+      };
+    };
+  </script>
+</body>
+</html>

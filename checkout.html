@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout · Krossa</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-page="checkout">
+  <main class="wrap section">
+    <p class="kicker">Checkout</p>
+    <h1>Pay for this order</h1>
+    <div class="grid-2">
+      <div class="panel stack">
+        <h2 id="title">Order</h2>
+        <p class="price" id="amount"></p>
+        <p class="muted">This demo does not charge a card or bank.</p>
+      </div>
+      <div class="panel stack">
+        <p class="muted">Choose how you want to pay. Card, USSD, and mobile money appear on the gateway page.</p>
+        <div class="grid-2">
+          <button type="button" class="pick" id="online" aria-pressed="true">
+            <b>Pay online</b>
+            <p class="muted">Paystack, Flutterwave, or OPay</p>
+          </button>
+          <button type="button" class="pick" id="offline" aria-pressed="false">
+            <b>Pay offline</b>
+            <p class="muted">Bank transfer and receipt upload</p>
+          </button>
+        </div>
+        <div class="stack" id="online-box">
+          <p>Open a gateway tab, choose a method there, then return here.</p>
+          <div class="row">
+            <a class="btn" data-gateway="paystack" href="gateway.html?provider=paystack" target="_blank" rel="noopener">Paystack</a>
+            <a class="ghost" data-gateway="flutterwave" href="gateway.html?provider=flutterwave" target="_blank" rel="noopener">Flutterwave</a>
+            <a class="ghost" data-gateway="opay" href="gateway.html?provider=opay" target="_blank" rel="noopener">OPay</a>
+          </div>
+          <p class="note" id="wait" hidden>Waiting for the gateway tab. After you pay there, this page will continue.</p>
+          <p class="muted" id="online-msg"></p>
+        </div>
+        <form class="stack" id="offline-box" hidden>
+          <p>Transfer the exact amount to one of these demo accounts, then upload the receipt.</p>
+          <div class="stack" id="banks"></div>
+          <label>Upload receipt<input type="file" name="receipt" accept="image/*,.pdf" required></label>
+          <button class="btn full">Submit receipt</button>
+        </form>
+      </div>
+    </div>
+  </main>
+  <script src="js/data.js"></script><script src="js/app.js"></script>
+  <script>
+    window.pageInit = ({ D, store, money }) => {
+      const q = new URLSearchParams(location.search);
+      const currency = q.get("currency") || "₦";
+      const amountValue = q.get("amount") || 0;
+      const kind = q.get("kind") || "order";
+      const titleEl = document.getElementById("title");
+      const amountEl = document.getElementById("amount");
+      const onlineBtn = document.getElementById("online");
+      const offlineBtn = document.getElementById("offline");
+      const onlineBox = document.getElementById("online-box");
+      const offlineBox = document.getElementById("offline-box");
+      const waitEl = document.getElementById("wait");
+      const onlineMsg = document.getElementById("online-msg");
+      const banksEl = document.getElementById("banks");
+      titleEl.textContent = q.get("title") || "Krossa order";
+      amountEl.textContent = money(currency, amountValue);
+      const pendingId = "PAY-" + Date.now();
+      let finishing = false;
+
+      const saveOrder = (status, extra = {}) => {
+        if (finishing) return;
+        finishing = true;
+        const orders = store.get("kx-orders", []);
+        const id = "KR-" + String(Date.now()).slice(-4);
+        const type = kind === "ride" ? "Ride" : kind === "send" ? "Package" : "Goods";
+        const trip = D.trips.find((t) => t.id === q.get("id"));
+        const listing = D.listings.find((g) => g.id === q.get("listing"));
+        const pack = D.packages.find((p) => p.id === q.get("pack"));
+        const facts = type === "Ride" && trip ? {
+          from: (D.cities.find((c) => c.id === trip.from) || {}).name,
+          to: (D.cities.find((c) => c.id === trip.to) || {}).name,
+          operator: (D.operators.find((o) => o.id === trip.operator) || {}).name,
+          time: trip.time,
+          pickup: trip.pickup,
+          vehicle: trip.vehicle,
+          pax: Number(q.get("pax") || 1),
+          date: trip.date
+        } : type === "Goods" && listing ? {
+          item: listing.item,
+          qty: (q.get("qty") || listing.min) + " " + listing.unit.toLowerCase(),
+          seller: listing.who,
+          city: listing.city,
+          delivery: "Pickup at seller or agent desk"
+        } : type === "Package" ? {
+          pack: pack ? pack.name : titleEl.textContent,
+          from: q.get("from") || "Origin desk",
+          to: q.get("to") || titleEl.textContent,
+          checkpoint: "Waiting for pickup",
+          recipient: q.get("recipient") || "Recipient"
+        } : {};
+        orders.unshift({
+          id,
+          type,
+          title: titleEl.textContent,
+          status,
+          amount: amountEl.textContent,
+          date: "26 Dec 2026",
+          ...facts,
+          ...extra
+        });
+        store.set("kx-orders", orders);
+        location.href = "order.html?id=" + id;
+      };
+
+      const setMode = (mode) => {
+        onlineBtn.setAttribute("aria-pressed", mode === "online");
+        offlineBtn.setAttribute("aria-pressed", mode === "offline");
+        onlineBox.hidden = mode !== "online";
+        offlineBox.hidden = mode !== "offline";
+      };
+      onlineBtn.onclick = () => setMode("online");
+      offlineBtn.onclick = () => setMode("offline");
+
+      const accounts = D.banks[currency] || D.banks["₦"];
+      banksEl.innerHTML = accounts.map((a) => `
+        <article class="card">
+          <span class="tag">${a.note}</span>
+          <h3>${a.bank}</h3>
+          <p class="muted">${a.name}</p>
+          <p class="price">${a.number}</p>
+        </article>`).join("");
+
+      document.querySelectorAll("[data-gateway]").forEach((link) => {
+        link.addEventListener("click", () => {
+          const payload = { pendingId, title: titleEl.textContent, amount: amountValue, currency, kind };
+          sessionStorage.setItem("kx-pending-pay", JSON.stringify(payload));
+          localStorage.removeItem("kx-gateway-paid");
+          link.href = `gateway.html?provider=${link.dataset.gateway}&pending=${encodeURIComponent(pendingId)}&amount=${encodeURIComponent(amountValue)}&currency=${encodeURIComponent(currency)}&title=${encodeURIComponent(titleEl.textContent)}`;
+          waitEl.hidden = false;
+          onlineMsg.textContent = "Complete payment in the new tab.";
+        });
+      });
+
+      const finishOnline = () => {
+        const paid = store.get("kx-gateway-paid", null);
+        if (paid && paid.pendingId === pendingId) {
+          localStorage.removeItem("kx-gateway-paid");
+          saveOrder("Paid", { method: paid.provider + (paid.method ? " · " + paid.method : "") });
+        }
+      };
+      window.addEventListener("storage", finishOnline);
+      setInterval(finishOnline, 800);
+
+      offlineBox.onsubmit = (e) => {
+        e.preventDefault();
+        const file = offlineBox.receipt.files[0];
+        saveOrder("Receipt uploaded", { method: "Offline bank transfer", receipt: file ? file.name : "" });
+      };
+    };
+  </script>
+</body>
+</html>

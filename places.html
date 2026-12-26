@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Places · Krossa</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-page="places">
+  <main class="wrap section">
+    <p class="kicker">Ride</p>
+    <h1>Places</h1>
+    <p class="lead">Each place opens trips to the town that actually serves it.</p>
+    <div class="stack" id="list"></div>
+  </main>
+  <script src="js/data.js"></script><script src="js/app.js"></script>
+  <script>
+    window.pageInit = ({ D }) => {
+      const hub = { Nigeria: "lagos", Benin: "cotonou", Togo: "lome", Ghana: "accra", "Côte d’Ivoire": "abidjan" };
+      const groups = {};
+      D.places.forEach((p) => { (groups[p.country] ||= []).push(p); });
+      document.getElementById("list").innerHTML = Object.entries(groups).map(([c, items]) => `
+        <section class="section"><h2>${c}</h2><div class="grid-3">${items.map((p) => {
+          const from = hub[p.country] === p.city ? (p.country === "Nigeria" ? "ibadan" : "lagos") : hub[p.country];
+          return `
+          <article class="card">
+            <img class="place-photo" src="${p.image}" alt="${p.name}">
+            <span class="tag">${p.kind}</span>
+            <h3>${p.name}</h3>
+            <p class="muted">${p.town} · ${p.note}</p>
+            <a class="btn" href="ride-results.html?from=${from}&to=${p.city}&date=2026-12-28&range=7&pax=1">Trips to ${p.town}</a>
+          </article>`;
+        }).join("")}</div></section>`).join("");
+    };
+  </script>
+</body>
+</html>

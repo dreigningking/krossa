@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Listings · Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="../css/app.css">
+</head>
+<body data-page="admin-listings">
+  <div class="admin-shell"><main class="admin-main stack">
+    <h1>Listing review</h1>
+    <div id="list" class="stack"></div>
+  </main></div>
+  <script src="../js/data.js"></script><script src="../js/app.js"></script>
+  <script>
+    window.pageInit = ({ D, money }) => {
+      list.innerHTML = D.listings.filter((g) => !g.verified).concat(D.listings.slice(0, 3)).map((g) => `
+        <article class="card">
+          <span class="tag ${g.verified ? "ok" : "warn"}">${g.verified ? "Live" : "Pending"}</span>
+          <h3>${g.item}</h3>
+          <p class="muted">${g.who} · ${g.city} · ${money(g.currency, g.price)}</p>
+          <div class="row"><button class="btn">Approve</button><button class="ghost">Hide</button><button class="ghost">Mark verified</button></div>
+        </article>`).join("");
+    };
+  </script>
+</body>
+</html>

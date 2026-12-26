@@ -1,0 +1,1104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Account · Krossa</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-page="account">
+  <div class="account-shell">
+    <aside class="account-side">
+      <p class="kicker">Account</p>
+      <b id="side-name">Amina Yusuf</b>
+      <nav id="account-menu">
+        <button type="button" data-panel="dashboard" aria-pressed="true">Dashboard</button>
+        <button type="button" data-panel="profile" aria-pressed="false">Profile</button>
+        <button type="button" data-panel="orders" aria-pressed="false">Orders</button>
+        <button type="button" data-panel="requests" aria-pressed="false">Buyer Requests</button>
+        <button type="button" data-panel="seller" aria-pressed="false">Seller's desk</button>
+        <button type="button" data-panel="agent" aria-pressed="false">Agent desk</button>
+        <button type="button" data-panel="driver" aria-pressed="false">Driver's desk</button>
+        <button type="button" data-panel="notifications" aria-pressed="false">Notifications</button>
+      </nav>
+      <button type="button" class="ghost" id="out">Sign out</button>
+    </aside>
+    <main class="account-main">
+      <section class="stack" id="panel-dashboard">
+        <p class="kicker">Dashboard</p>
+        <h1 id="who">Welcome back</h1>
+        <p class="lead">Your rides, shipments, market deals, and partner desks in one place.</p>
+        <div class="grid-4">
+          <div class="card stat"><span class="muted">Open orders</span><b>3</b></div>
+          <div class="card stat"><span class="muted">Seller</span><b id="dash-seller">Not registered</b></div>
+          <div class="card stat"><span class="muted">Agent</span><b id="dash-agent">Not registered</b></div>
+          <div class="card stat"><span class="muted">Driver</span><b id="dash-driver">Not registered</b></div>
+        </div>
+        <div class="grid-2">
+          <a class="card" href="account.html#orders" data-jump="orders"><h3>Recent orders</h3><p class="muted">Lagos to Lomé · Medium carton · Cassava chips</p></a>
+          <a class="card" href="account.html#notifications" data-jump="notifications"><h3>Latest alert</h3><p class="muted">Seller sent a counter-offer on cassava chips.</p></a>
+        </div>
+      </section>
+
+      <section class="stack" id="panel-profile" hidden>
+        <p class="kicker">Profile</p>
+        <h1>Your details</h1>
+        <form class="panel stack" id="profile">
+          <label>Name<input name="name" required></label>
+          <label>Email<input name="email" type="email"></label>
+          <label>Phone<input name="phone" type="tel"></label>
+          <button class="btn">Save profile</button>
+          <p class="muted" id="profile-ok"></p>
+        </form>
+      </section>
+
+      <section class="stack" id="panel-orders" hidden>
+        <p class="kicker">Orders</p>
+        <h1>Your orders</h1>
+        <div id="dash-orders"></div>
+      </section>
+
+      <section class="stack" id="panel-requests" hidden>
+        <p class="kicker">Buyer Requests</p>
+        <div id="requests-view"></div>
+      </section>
+
+      <section class="stack" id="panel-seller" hidden>
+        <p class="kicker">Seller's desk</p>
+        <div id="seller-view"></div>
+      </section>
+
+      <section class="stack" id="panel-agent" hidden>
+        <p class="kicker">Agent desk</p>
+        <div id="agent-view"></div>
+      </section>
+
+      <section class="stack" id="panel-driver" hidden>
+        <p class="kicker">Driver's desk</p>
+        <div id="driver-view"></div>
+      </section>
+
+      <section class="stack" id="panel-notifications" hidden>
+        <p class="kicker">Notifications</p>
+        <h1>Alerts</h1>
+        <article class="card"><span class="tag">Ride</span><h3>Seat held on Lagos to Lomé</h3><p class="muted">27 Dec · 06:30 · Coastline Coaches</p></article>
+        <article class="card"><span class="tag warn">Market</span><h3>Seller sent a counter-offer</h3><p class="muted">Cassava chips · ₦ 8,000 per carton</p></article>
+        <article class="card"><span class="tag ok">Send</span><h3>Shipment KR-2042 is on the road</h3><p class="muted">Trade Fair to Accra</p></article>
+      </section>
+    </main>
+  </div>
+  <script src="js/data.js"></script><script src="js/app.js"></script>
+  <script>
+    window.pageInit = ({ D, store, session, setSession, city, money, market, marketId, mountOrderTabs }) => {
+      const user = session() || { name: "Amina Yusuf", email: "amina@market.ng", phone: "+234 800 000 0000" };
+      const panels = ["dashboard", "profile", "orders", "requests", "seller", "agent", "driver", "notifications"];
+      const menu = [...document.querySelectorAll("#account-menu [data-panel]")];
+      const statusClass = (status) => status === "Approved" ? "ok" : status === "Rejected" ? "bad" : "warn";
+      const field = (form, name) => form.elements.namedItem(name);
+      const roleKey = { seller: "kx-role-seller", agent: "kx-role-agent", driver: "kx-role-driver" };
+      const getRole = (role) => store.get(roleKey[role], null);
+      const setRole = (role, value) => store.set(roleKey[role], value);
+
+      document.getElementById("who").textContent = "Welcome back, " + user.name.split(" ")[0];
+      document.getElementById("side-name").textContent = user.name;
+
+      const profile = document.getElementById("profile");
+      field(profile, "name").value = user.name;
+      field(profile, "email").value = user.email || "";
+      field(profile, "phone").value = user.phone || "";
+      profile.onsubmit = (e) => {
+        e.preventDefault();
+        const next = { name: field(profile, "name").value, email: field(profile, "email").value, phone: field(profile, "phone").value };
+        setSession(next);
+        document.getElementById("who").textContent = "Welcome back, " + next.name.split(" ")[0];
+        document.getElementById("side-name").textContent = next.name;
+        document.getElementById("profile-ok").textContent = "Profile saved.";
+      };
+
+      mountOrderTabs(document.getElementById("dash-orders"), { syncHash: false });
+
+      const cityOptions = D.cities.map((c) => `<option value="${c.id}">${c.name}</option>`).join("");
+      const marketCityOptions = D.cities.filter((c) => c.market === marketId()).map((c) => `<option>${c.name}</option>`).join("");
+      const marketOptions = D.markets.map((x) => `<option value="${x.id}">${x.name}</option>`).join("");
+      const fillCitiesForMarket = (citySelect, marketCode, selectedCity) => {
+        if (!citySelect) return;
+        const list = D.cities.filter((c) => c.market === marketCode);
+        citySelect.innerHTML = list.map((c) => `<option>${c.name}</option>`).join("");
+        if (selectedCity && list.some((c) => c.name === selectedCity)) citySelect.value = selectedCity;
+      };
+      const categoryOptions = Object.keys(D.categories).map((c) => `<option>${c}</option>`).join("");
+      const pickupMarkets = Object.values(D.pickup).flatMap((m) => Object.keys(m));
+
+      const seedSellerGoods = () => {
+        if (store.get("kx-seller-goods", null)) return;
+        store.set("kx-seller-goods", D.listings.filter((g) => g.who === "Amina Foods").map((g) => ({
+          id: g.id, item: g.item, cat: g.cat, unit: g.unit, min: g.min, stock: g.stock, price: g.price, currency: g.currency, city: g.city, status: "Live"
+        })));
+      };
+      const seedSellerOrders = () => {
+        if (store.get("kx-seller-orders", null)) return;
+        store.set("kx-seller-orders", [
+          { id: "SO-1", title: "Cassava chips · 10 cartons", buyer: "Kossi Mart", status: "Awaiting payment", amount: "₦ 85,000" },
+          { id: "SO-2", title: "Palm oil · 5 dozens", buyer: "Ibadan Foods", status: "Paid · funds held", amount: "₦ 110,000" }
+        ]);
+      };
+      const seedSellerPayouts = () => {
+        if (store.get("kx-seller-payouts", null)) return;
+        store.set("kx-seller-payouts", [
+          { id: "PAY-101", order: "SO-2 · Palm oil · 5 dozens", buyer: "Ibadan Foods", amount: "₦ 110,000", date: "25 Dec 2026", status: "Paid" },
+          { id: "PAY-102", order: "SO-0 · Cassava chips · 8 cartons", buyer: "Kossi Mart", amount: "₦ 68,000", date: "21 Dec 2026", status: "Paid" }
+        ]);
+      };
+      const seedDriverTrips = () => {
+        if (store.get("kx-driver-trips", null)) return;
+        store.set("kx-driver-trips", D.trips.filter((t) => t.operator === "op1").map((t) => ({ ...t })));
+      };
+      const seedDriverRequests = () => {
+        if (store.get("kx-driver-requests", null)) return;
+        store.set("kx-driver-requests", [
+          { id: "RQ-1", trip: "Lagos → Lomé", who: "Kofi Mensah", seats: 2, date: "27 Dec 2026", status: "Requested" },
+          { id: "RQ-2", trip: "Lagos → Accra", who: "Ama Boateng", seats: 1, date: "28 Dec 2026", status: "Confirmed" }
+        ]);
+      };
+      const seedDriverBookings = () => {
+        if (store.get("kx-driver-bookings", null)) return;
+        store.set("kx-driver-bookings", [
+          { id: "BK-1", tripId: "t1", passenger: "Amina Yusuf", phone: "+234 800 000 0000", seats: 2, confirmationStatus: "Confirmed", paymentStatus: "Paid" },
+          { id: "BK-2", tripId: "t1", passenger: "Kofi Mensah", phone: "+233 24 555 0192", seats: 1, confirmationStatus: "Pending", paymentStatus: "Paid" },
+          { id: "BK-3", tripId: "t1", passenger: "Chidi Okafor", phone: "+234 803 441 2210", seats: 2, confirmationStatus: "Pending", paymentStatus: "Awaiting payment" },
+          { id: "BK-4", tripId: "t2", passenger: "Ama Boateng", phone: "+233 20 812 3300", seats: 1, confirmationStatus: "Confirmed", paymentStatus: "Paid" },
+          { id: "BK-5", tripId: "t4", passenger: "Seyi Adeyemi", phone: "+234 809 112 7788", seats: 3, confirmationStatus: "Confirmed", paymentStatus: "Paid" },
+          { id: "BK-6", tripId: "t10", passenger: "Bisi Olawale", phone: "+234 802 331 9901", seats: 2, confirmationStatus: "Pending", paymentStatus: "Awaiting payment" }
+        ]);
+      };
+      const seedAgentLocations = () => {
+        if (store.get("kx-agent-locations", null)) return;
+        store.set("kx-agent-locations", [
+          { id: "AL-1", name: "Bisi Drop Shop", market: "Trade Fair Complex", shop: "ASPAMDA 214", hours: "Morning to evening", city: "Lagos" }
+        ]);
+      };
+      const seedAgentRegister = () => {
+        if (store.get("kx-agent-register", null)) return;
+        store.set("kx-agent-register", [
+          { id: "KRS-2042", kind: "Drop-off", item: "Medium carton", status: "Waiting for driver", code: "4821" },
+          { id: "KRS-2048", kind: "Pickup", item: "Sack", status: "Ready for recipient", code: "1190" }
+        ]);
+      };
+
+      const profileCard = (role, title, lines, profileData) => `
+        <article class="panel desk-profile">
+          <div class="row">
+            <span class="tag ${statusClass(profileData.status)}">${profileData.status}</span>
+            <span class="muted">${title}</span>
+          </div>
+          <h1>${profileData.name || title}</h1>
+          ${lines.map((line) => `<p class="muted">${line}</p>`).join("")}
+          <div class="desk-docs">${(profileData.docs || []).map((doc) => `<p class="muted">Document: ${doc}</p>`).join("")}</div>
+          <div class="desk-actions">
+            <button type="button" class="ghost" data-edit-role="${role}">Edit profile</button>
+            <button type="button" class="ghost" data-doc-role="${role}">Add verification document</button>
+            ${profileData.status === "Pending" ? `<button type="button" class="btn" data-approve-role="${role}">Mark approved (demo)</button>` : ""}
+            ${profileData.status === "Rejected" ? `<button type="button" class="btn" data-resubmit-role="${role}">Resubmit for review</button>` : ""}
+          </div>
+          <form class="stack" id="${role}-edit" hidden></form>
+          <form class="stack" id="${role}-doc" hidden>
+            <label>Verification document<input type="file" name="doc" required></label>
+            <button class="btn">Save document</button>
+          </form>
+        </article>`;
+
+      const renderSeller = () => {
+        const view = document.getElementById("seller-view");
+        const role = getRole("seller");
+        if (!role) {
+          view.innerHTML = `
+            <h1>Register as a seller</h1>
+            <p class="lead">Krossa checks seller details before goods can be posted.</p>
+            <form class="panel stack" id="seller-register">
+              <p class="note" style="margin:0">Tell us about your shop and the country market you operate in. Once approved, you can list wholesale goods, manage stock, and receive buyer orders.</p>
+              <label>Select market<select name="market" id="seller-reg-market">${marketOptions}</select></label>
+              <label>City<select name="city" id="seller-reg-city"></select></label>
+              <label>Shop or business<input name="name" required placeholder="Amina Foods"></label>
+              <label>Phone<input name="phone" required placeholder="+234 800 000 0000"></label>
+              <label>Goods you sell<input name="goods" required placeholder="Cassava chips, palm oil"></label>
+              <label>ID or business proof<input name="proof" required placeholder="ID or CAC number"></label>
+              <label>Verification document<input type="file" name="doc"></label>
+              <button class="btn">Submit for review</button>
+            </form>`;
+          const regMarket = document.getElementById("seller-reg-market");
+          const regCity = document.getElementById("seller-reg-city");
+          regMarket.value = marketId();
+          fillCitiesForMarket(regCity, regMarket.value);
+          regMarket.onchange = () => fillCitiesForMarket(regCity, regMarket.value);
+          document.getElementById("seller-register").onsubmit = (e) => {
+            e.preventDefault();
+            const f = e.target;
+            const doc = field(f, "doc").files[0] ? field(f, "doc").files[0].name : "";
+            setRole("seller", { status: "Pending", market: field(f, "market").value, name: field(f, "name").value.trim(), phone: field(f, "phone").value.trim(), city: field(f, "city").value, goods: field(f, "goods").value.trim(), proof: field(f, "proof").value.trim(), docs: doc ? [doc] : [] });
+            renderAll();
+          };
+          return;
+        }
+        const approved = role.status === "Approved";
+        if (approved) { seedSellerGoods(); seedSellerOrders(); seedSellerPayouts(); }
+        const goods = store.get("kx-seller-goods", []);
+        const orders = store.get("kx-seller-orders", []);
+        const payouts = store.get("kx-seller-payouts", []);
+        view.innerHTML = profileCard("seller", "Seller profile", [role.city + " · " + role.goods, role.phone], role) + (approved ? `
+          <div class="grid-3" style="margin-top:20px">
+            <div class="card stat"><span class="muted">Live listings</span><b>${goods.length}</b></div>
+            <div class="card stat"><span class="muted">Open orders</span><b>${orders.length}</b></div>
+            <div class="card stat"><span class="muted">Held payout</span><b>₦ 85,000</b></div>
+          </div>
+
+          <div class="stack" style="margin-top:28px">
+            <div class="row" style="justify-content:space-between">
+              <h2 style="margin:0">Your goods</h2>
+              <button type="button" class="btn" id="seller-add">Add goods</button>
+            </div>
+            <div class="panel" style="overflow-x:auto">
+              ${goods.length ? `<table class="table">
+                <thead>
+                  <tr><th>Item</th><th>Category</th><th>Unit</th><th>Stock</th><th>Price</th><th>City</th><th>Status</th><th>Actions</th></tr>
+                </thead>
+                <tbody>${goods.map((g) => `
+                  <tr>
+                    <td><b>${g.item}</b></td>
+                    <td>${g.cat || "-"}</td>
+                    <td>${g.unit}</td>
+                    <td>${g.stock}</td>
+                    <td>${money(g.currency || market().currency, g.price)}</td>
+                    <td>${g.city}</td>
+                    <td><span class="tag ok">${g.status || "Live"}</span></td>
+                    <td>
+                      <div class="row" style="flex-wrap:nowrap;gap:6px">
+                        <button type="button" class="ghost" style="min-height:36px;padding:6px 12px" data-edit-goods="${g.id}">Update</button>
+                        <button type="button" class="ghost" style="min-height:36px;padding:6px 12px" data-delete-goods="${g.id}">Delete</button>
+                      </div>
+                    </td>
+                  </tr>`).join("")}</tbody>
+              </table>` : `<p class="muted" style="margin:0">No goods posted yet.</p>`}
+            </div>
+          </div>
+
+          <div class="stack" style="margin-top:28px">
+            <h2 style="margin:0">Seller orders</h2>
+            <div class="panel" style="overflow-x:auto">
+              ${orders.length ? `<table class="table">
+                <thead>
+                  <tr><th>Order</th><th>Buyer</th><th>Amount</th><th>Status</th><th>Actions</th></tr>
+                </thead>
+                <tbody>${orders.map((o) => `
+                  <tr>
+                    <td><b>${o.title}</b></td>
+                    <td>${o.buyer}</td>
+                    <td>${o.amount}</td>
+                    <td><span class="tag ${o.status === "Ready for pickup" || o.status === "Offer accepted" ? "ok" : o.status === "Declined" ? "bad" : "warn"}">${o.status}</span></td>
+                    <td>
+                      <div class="row" style="flex-wrap:nowrap;gap:6px">
+                        <button type="button" class="btn" style="min-height:36px;padding:6px 12px" data-open-offer="${o.id}">Open offer</button>
+                        ${o.status !== "Ready for pickup" && o.status !== "Declined" ? `<button type="button" class="ghost" style="min-height:36px;padding:6px 12px" data-ready-order="${o.id}">Mark ready</button>` : ""}
+                      </div>
+                    </td>
+                  </tr>`).join("")}</tbody>
+              </table>` : `<p class="muted" style="margin:0">No seller orders yet.</p>`}
+            </div>
+          </div>
+
+          <div class="stack" style="margin-top:28px">
+            <h2 style="margin:0">Paid funds</h2>
+            <div class="panel" style="overflow-x:auto">
+              ${payouts.length ? `<table class="table">
+                <thead>
+                  <tr><th>Payout ID</th><th>Order</th><th>Buyer</th><th>Amount</th><th>Date</th><th>Status</th></tr>
+                </thead>
+                <tbody>${payouts.map((p) => `
+                  <tr>
+                    <td><b>${p.id}</b></td>
+                    <td>${p.order}</td>
+                    <td>${p.buyer}</td>
+                    <td>${p.amount}</td>
+                    <td>${p.date}</td>
+                    <td><span class="tag ok">${p.status}</span></td>
+                  </tr>`).join("")}</tbody>
+              </table>` : `<p class="muted" style="margin:0">No paid funds recorded yet.</p>`}
+            </div>
+          </div>` : `<p class="note">Your seller profile is ${role.status.toLowerCase()}. You can post goods after approval.</p>`);
+        bindRoleForms("seller");
+        if (!approved) return;
+
+        const openGoodsModal = (existing = null) => {
+          const prev = document.getElementById("kx-seller-goods-modal");
+          if (prev) prev.remove();
+          const overlay = document.createElement("div");
+          overlay.id = "kx-seller-goods-modal";
+          overlay.className = "modal-back";
+          overlay.innerHTML = `
+            <div class="modal panel stack" role="dialog" aria-modal="true" aria-labelledby="kx-seller-goods-title">
+              <div class="modal-head">
+                <h2 id="kx-seller-goods-title">${existing ? "Update goods" : "Add goods"}</h2>
+                <button type="button" class="icon-btn" id="kx-seller-goods-close" aria-label="Close">✕</button>
+              </div>
+              <p class="note" style="margin:0">Choose the country market and city where your goods are stocked. Buyers in that market will see your listing in the local currency.</p>
+              <form class="stack" id="seller-goods-form">
+                <input type="hidden" name="editId" value="${existing ? existing.id : ""}">
+                <div class="grid-2">
+                  <label>Select market<select name="market" id="seller-goods-market">${marketOptions}</select></label>
+                  <label>City<select name="city" id="seller-goods-city"></select></label>
+                </div>
+                <label>Category<select name="cat">${categoryOptions}</select></label>
+                <label>Goods name<input name="item" required value="${existing ? existing.item : ""}"></label>
+                <div class="grid-2">
+                  <label>Sold in<select name="unit"><option>Bulk</option><option>Cartons</option><option>Dozens</option><option>Tonnes</option><option>Trucks</option></select></label>
+                  <label>Available quantity<input type="number" name="stock" min="1" value="${existing ? existing.stock : 20}"></label>
+                </div>
+                <div class="grid-2">
+                  <label>Minimum order<input type="number" name="min" min="1" value="${existing ? existing.min : 10}"></label>
+                  <label>Price per unit<input type="number" name="price" min="1" required value="${existing ? existing.price : ""}"></label>
+                </div>
+                <label>Product images (at least 3)<input type="file" name="images" id="seller-goods-images" accept="image/*" multiple></label>
+                <p class="muted" id="seller-goods-img-note" style="margin:0">${existing && existing.images && existing.images.length ? `${existing.images.length} existing image(s) saved. Upload 3+ new images to replace.` : "Select at least 3 clear photos of the goods."}</p>
+                <p class="muted" id="seller-goods-img-err" style="margin:0;color:var(--bad)" hidden></p>
+                <div class="desk-actions">
+                  <button class="btn">Save goods</button>
+                  <button type="button" class="ghost" id="seller-goods-cancel">Cancel</button>
+                </div>
+              </form>
+            </div>`;
+          document.body.append(overlay);
+          const close = () => overlay.remove();
+          overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+          document.getElementById("kx-seller-goods-close").onclick = close;
+          document.getElementById("seller-goods-cancel").onclick = close;
+
+          const form = document.getElementById("seller-goods-form");
+          const goodsMarket = document.getElementById("seller-goods-market");
+          const goodsCity = document.getElementById("seller-goods-city");
+          const imgInput = document.getElementById("seller-goods-images");
+          const imgNote = document.getElementById("seller-goods-img-note");
+          const imgErr = document.getElementById("seller-goods-img-err");
+          const mCode = (existing && existing.market) || role.market || marketId();
+          goodsMarket.value = mCode;
+          fillCitiesForMarket(goodsCity, mCode, existing ? existing.city : null);
+          goodsMarket.onchange = () => fillCitiesForMarket(goodsCity, goodsMarket.value);
+          if (existing) {
+            field(form, "cat").value = existing.cat;
+            field(form, "unit").value = existing.unit;
+          }
+          imgInput.onchange = () => {
+            const count = imgInput.files.length;
+            imgErr.hidden = true;
+            imgNote.textContent = count ? `${count} image(s) selected.` : "Select at least 3 clear photos of the goods.";
+          };
+          form.onsubmit = (e) => {
+            e.preventDefault();
+            const files = [...imgInput.files];
+            const hasExistingImages = existing && Array.isArray(existing.images) && existing.images.length >= 3;
+            if ((files.length > 0 && files.length < 3) || (!files.length && !hasExistingImages)) {
+              imgErr.textContent = "Please add at least 3 images before saving.";
+              imgErr.hidden = false;
+              return;
+            }
+            const list = store.get("kx-seller-goods", []);
+            const selectedMarket = field(form, "market").value;
+            const mInfo = D.markets.find((x) => x.id === selectedMarket) || market();
+            const next = {
+              id: field(form, "editId").value || "SG-" + Date.now(),
+              item: field(form, "item").value.trim(),
+              cat: field(form, "cat").value,
+              unit: field(form, "unit").value,
+              min: +field(form, "min").value,
+              stock: +field(form, "stock").value,
+              price: +field(form, "price").value,
+              currency: mInfo.currency,
+              market: selectedMarket,
+              city: field(form, "city").value,
+              images: files.length ? files.map((f) => f.name) : (existing ? existing.images : []),
+              status: "Live"
+            };
+            const idx = list.findIndex((g) => g.id === next.id);
+            if (idx >= 0) list[idx] = next; else list.unshift(next);
+            store.set("kx-seller-goods", list);
+            close();
+            renderSeller();
+          };
+        };
+
+        const openDeleteGoodsModal = (g) => {
+          const prev = document.getElementById("kx-seller-delete-modal");
+          if (prev) prev.remove();
+          const overlay = document.createElement("div");
+          overlay.id = "kx-seller-delete-modal";
+          overlay.className = "modal-back";
+          overlay.innerHTML = `
+            <div class="modal panel stack" role="dialog" aria-modal="true" aria-labelledby="kx-seller-delete-title">
+              <div class="modal-head">
+                <h2 id="kx-seller-delete-title">Delete goods</h2>
+                <button type="button" class="icon-btn" id="kx-seller-delete-close" aria-label="Close">✕</button>
+              </div>
+              <p class="muted" style="margin:0">Are you sure you want to remove <b>${g.item}</b> (${g.city} · ${money(g.currency || market().currency, g.price)}) from your listings?</p>
+              <div class="desk-actions">
+                <button type="button" class="btn" id="kx-seller-delete-confirm">Delete goods</button>
+                <button type="button" class="ghost" id="kx-seller-delete-cancel">Cancel</button>
+              </div>
+            </div>`;
+          document.body.append(overlay);
+          const close = () => overlay.remove();
+          overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+          document.getElementById("kx-seller-delete-close").onclick = close;
+          document.getElementById("kx-seller-delete-cancel").onclick = close;
+          document.getElementById("kx-seller-delete-confirm").onclick = () => {
+            store.set("kx-seller-goods", store.get("kx-seller-goods", []).filter((x) => x.id !== g.id));
+            close();
+            renderSeller();
+          };
+        };
+
+        const openOrderOfferModal = (order) => {
+          const prev = document.getElementById("kx-seller-offer-modal");
+          if (prev) prev.remove();
+          const overlay = document.createElement("div");
+          overlay.id = "kx-seller-offer-modal";
+          overlay.className = "modal-back";
+          overlay.innerHTML = `
+            <div class="modal panel stack" role="dialog" aria-modal="true" aria-labelledby="kx-seller-offer-title">
+              <div class="modal-head">
+                <h2 id="kx-seller-offer-title">Buyer offer</h2>
+                <button type="button" class="icon-btn" id="kx-seller-offer-close" aria-label="Close">✕</button>
+              </div>
+              <div class="order-facts">
+                <div><span>Order</span><b>${order.title}</b></div>
+                <div><span>Buyer</span><b>${order.buyer}</b></div>
+                <div><span>Offer amount</span><b>${order.amount}</b></div>
+                <div><span>Status</span><b>${order.status}</b></div>
+              </div>
+              <div class="desk-actions">
+                <button type="button" class="btn" id="kx-seller-offer-accept">Accept offer</button>
+                <button type="button" class="ghost" id="kx-seller-offer-decline">Decline offer</button>
+              </div>
+            </div>`;
+          document.body.append(overlay);
+          const close = () => overlay.remove();
+          overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+          document.getElementById("kx-seller-offer-close").onclick = close;
+          document.getElementById("kx-seller-offer-accept").onclick = () => {
+            store.set("kx-seller-orders", store.get("kx-seller-orders", []).map((o) => o.id === order.id ? { ...o, status: "Offer accepted" } : o));
+            close();
+            renderSeller();
+          };
+          document.getElementById("kx-seller-offer-decline").onclick = () => {
+            store.set("kx-seller-orders", store.get("kx-seller-orders", []).map((o) => o.id === order.id ? { ...o, status: "Declined" } : o));
+            close();
+            renderSeller();
+          };
+        };
+
+        document.getElementById("seller-add").onclick = () => openGoodsModal();
+        view.querySelectorAll("[data-open-offer]").forEach((btn) => {
+          btn.onclick = () => {
+            const o = store.get("kx-seller-orders", []).find((x) => x.id === btn.dataset.openOffer);
+            if (o) openOrderOfferModal(o);
+          };
+        });
+        view.querySelectorAll("[data-edit-goods]").forEach((btn) => {
+          btn.onclick = () => {
+            const g = store.get("kx-seller-goods", []).find((x) => x.id === btn.dataset.editGoods);
+            if (g) openGoodsModal(g);
+          };
+        });
+        view.querySelectorAll("[data-delete-goods]").forEach((btn) => {
+          btn.onclick = () => {
+            const g = store.get("kx-seller-goods", []).find((x) => x.id === btn.dataset.deleteGoods);
+            if (g) openDeleteGoodsModal(g);
+          };
+        });
+        view.querySelectorAll("[data-ready-order]").forEach((btn) => {
+          btn.onclick = () => {
+            store.set("kx-seller-orders", store.get("kx-seller-orders", []).map((o) => o.id === btn.dataset.readyOrder ? { ...o, status: "Ready for pickup" } : o));
+            renderSeller();
+          };
+        });
+      };
+
+      const renderAgent = () => {
+        const view = document.getElementById("agent-view");
+        const role = getRole("agent");
+        if (!role) {
+          view.innerHTML = `
+            <h1>Register as an agent</h1>
+            <p class="lead">Krossa checks the shop before drop-off and pickup can start.</p>
+            <form class="panel stack" id="agent-register">
+              <label>Shop name<input name="name" required placeholder="Bisi Drop Shop"></label>
+              <label>Market<select name="market">${pickupMarkets.map((n) => `<option>${n}</option>`).join("")}</select></label>
+              <label>Shop number or landmark<input name="shop" required></label>
+              <label>City<select name="city">${marketCityOptions}</select></label>
+              <label>Opening hours<select name="hours"><option>Morning to evening</option><option>Morning only</option><option>Afternoon only</option></select></label>
+              <label>ID or business proof<input name="proof" required placeholder="ID number"></label>
+              <label>Verification document<input type="file" name="doc"></label>
+              <button class="btn">Submit for review</button>
+            </form>`;
+          document.getElementById("agent-register").onsubmit = (e) => {
+            e.preventDefault();
+            const f = e.target;
+            const doc = field(f, "doc").files[0] ? field(f, "doc").files[0].name : "";
+            setRole("agent", { status: "Pending", name: field(f, "name").value.trim(), market: field(f, "market").value, shop: field(f, "shop").value.trim(), city: field(f, "city").value, hours: field(f, "hours").value, proof: field(f, "proof").value.trim(), docs: doc ? [doc] : [] });
+            renderAll();
+          };
+          return;
+        }
+        const approved = role.status === "Approved";
+        if (approved) { seedAgentRegister(); }
+        const register = store.get("kx-agent-register", []);
+        const waitingCount = register.filter((r) => r.status !== "Collected").length;
+        const collectedCount = register.filter((r) => r.status === "Collected").length;
+        view.innerHTML = profileCard("agent", "Agent profile", [role.market + " · " + role.shop, role.city + " · " + role.hours], role) + (approved ? `
+          <div class="grid-3" style="margin-top:20px">
+            <div class="card stat"><span class="muted">Waiting</span><b>${waitingCount}</b></div>
+            <div class="card stat"><span class="muted">Collected</span><b>${collectedCount}</b></div>
+            <div class="card stat"><span class="muted">Receivable</span><b>₦ 18,500</b></div>
+          </div>
+          <div class="stack" style="margin-top:28px">
+            <div class="row" style="justify-content:space-between">
+              <h2 style="margin:0">Drop-off and pickup register</h2>
+              <button type="button" class="btn" id="agent-dropoff-add">Add drop-off</button>
+            </div>
+            <div class="panel" style="overflow-x:auto">
+              ${register.length ? `<table class="table">
+                <thead>
+                  <tr><th>Shipment ID</th><th>Type</th><th>Item</th><th>Code</th><th>Status</th><th>Action</th></tr>
+                </thead>
+                <tbody>${register.map((r) => `
+                  <tr>
+                    <td><b>${r.id}</b></td>
+                    <td><span class="tag">${r.kind}</span></td>
+                    <td>${r.item}${r.driver ? `<br><span class="muted" style="font-size:0.82rem">${r.driver}</span>` : ""}</td>
+                    <td>${r.code}</td>
+                    <td><span class="tag ${r.status === "Collected" ? "ok" : "warn"}">${r.status}</span></td>
+                    <td>
+                      ${r.status !== "Collected" ? `<button type="button" class="btn" style="min-height:36px;padding:6px 12px" data-collect="${r.id}">Mark collected</button>` : `<span class="muted">Done</span>`}
+                    </td>
+                  </tr>`).join("")}</tbody>
+              </table>` : `<p class="muted" style="margin:0">No items in register yet.</p>`}
+            </div>
+          </div>` : `<p class="note">Your agent profile is ${role.status.toLowerCase()}. Drop-off and pickup open after approval.</p>`);
+        bindRoleForms("agent");
+        if (!approved) return;
+
+        const openDropoffModal = () => {
+          const prev = document.getElementById("kx-agent-dropoff-modal");
+          if (prev) prev.remove();
+          const defaultCode = String(Math.floor(1000 + Math.random() * 9000));
+          const overlay = document.createElement("div");
+          overlay.id = "kx-agent-dropoff-modal";
+          overlay.className = "modal-back";
+          overlay.innerHTML = `
+            <div class="modal panel stack" role="dialog" aria-modal="true" aria-labelledby="kx-agent-dropoff-title">
+              <div class="modal-head">
+                <h2 id="kx-agent-dropoff-title">Add drop-off</h2>
+                <button type="button" class="icon-btn" id="kx-agent-dropoff-close" aria-label="Close">✕</button>
+              </div>
+              <p class="note" style="margin:0">Log an item dropped off by a driver for customer pickup at ${role.name}.</p>
+              <form class="stack" id="agent-dropoff-form">
+                <label>Shipment ID<input name="id" required placeholder="KRS-2051"></label>
+                <label>Item description<input name="item" required placeholder="Medium carton"></label>
+                <label>Driver or sender<input name="driver" placeholder="Coastline Driver"></label>
+                <label>Handover code<input name="code" required value="${defaultCode}"></label>
+                <div class="desk-actions">
+                  <button class="btn">Save drop-off</button>
+                  <button type="button" class="ghost" id="agent-dropoff-cancel">Cancel</button>
+                </div>
+              </form>
+            </div>`;
+          document.body.append(overlay);
+          const close = () => overlay.remove();
+          overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+          document.getElementById("kx-agent-dropoff-close").onclick = close;
+          document.getElementById("agent-dropoff-cancel").onclick = close;
+
+          const form = document.getElementById("agent-dropoff-form");
+          form.onsubmit = (e) => {
+            e.preventDefault();
+            const list = store.get("kx-agent-register", []);
+            list.unshift({
+              id: field(form, "id").value.trim(),
+              kind: "Drop-off",
+              item: field(form, "item").value.trim(),
+              driver: field(form, "driver").value.trim(),
+              code: field(form, "code").value.trim(),
+              status: "Ready for recipient"
+            });
+            store.set("kx-agent-register", list);
+            close();
+            renderAgent();
+          };
+        };
+
+        document.getElementById("agent-dropoff-add").onclick = openDropoffModal;
+        view.querySelectorAll("[data-collect]").forEach((btn) => {
+          btn.onclick = () => {
+            store.set("kx-agent-register", store.get("kx-agent-register", []).map((r) => r.id === btn.dataset.collect ? { ...r, status: "Collected" } : r));
+            renderAgent();
+          };
+        });
+      };
+
+      const renderDriver = () => {
+        const view = document.getElementById("driver-view");
+        const role = getRole("driver");
+        if (!role) {
+          view.innerHTML = `
+            <h1>Register as a driver</h1>
+            <p class="lead">Krossa checks identity, licence, insurance, and vehicle papers before trips can be published.</p>
+            <form class="panel stack" id="driver-register">
+              <div class="grid-2">
+                <label>Name or company<input name="name" required></label>
+                <label>City<select name="city">${cityOptions}</select></label>
+              </div>
+              <div class="grid-2">
+                <label>Vehicle<select name="vehicle"><option>Car</option><option>SUV</option><option>Minibus</option><option>Bus</option><option>Fleet</option></select></label>
+                <label>Plate number<input name="plate" required></label>
+              </div>
+              <label>Driver licence number<input name="licence" required></label>
+              <label>Insurance policy<input name="insurance" required></label>
+              <label>Roadworthiness / inspection date<input type="date" name="inspect" required></label>
+              <label>Verification document<input type="file" name="doc"></label>
+              <button class="btn">Submit for review</button>
+            </form>`;
+          document.getElementById("driver-register").onsubmit = (e) => {
+            e.preventDefault();
+            const f = e.target;
+            const doc = field(f, "doc").files[0] ? field(f, "doc").files[0].name : "";
+            setRole("driver", { status: "Pending", name: field(f, "name").value.trim(), city: city(field(f, "city").value).name, vehicle: field(f, "vehicle").value, plate: field(f, "plate").value.trim(), licence: field(f, "licence").value.trim(), insurance: field(f, "insurance").value.trim(), inspect: field(f, "inspect").value, docs: doc ? [doc] : [] });
+            renderAll();
+          };
+          return;
+        }
+        const approved = role.status === "Approved";
+        if (approved) { seedDriverTrips(); seedDriverRequests(); seedDriverBookings(); }
+        const trips = store.get("kx-driver-trips", []);
+        const requests = store.get("kx-driver-requests", []);
+        const bookings = store.get("kx-driver-bookings", []);
+        view.innerHTML = profileCard("driver", "Driver profile", [role.city + " · " + role.vehicle + " · " + role.plate, "Licence " + role.licence], role) + (approved ? `
+          <div class="grid-3" style="margin:24px 0">
+            <div class="card stat"><span class="muted">Upcoming trips</span><b>${trips.length}</b></div>
+            <div class="card stat"><span class="muted">Trip requests</span><b>${requests.filter((r) => r.status === "Requested").length}</b></div>
+            <div class="card stat"><span class="muted">Vehicle</span><b>${role.vehicle}</b></div>
+          </div>
+
+          <div class="stack" style="margin:28px 0">
+            <div class="row" style="justify-content:space-between">
+              <h2 style="margin:0">Upcoming trips</h2>
+              <button type="button" class="btn" id="driver-add">Add trip</button>
+            </div>
+            <div class="stack">${trips.map((t) => {
+              const tripBookings = bookings.filter((b) => b.tripId === t.id);
+              const when = t.scheduleLabel || t.date || "Scheduled";
+              return `
+                <article class="card desk-item">
+                  <h3>${city(t.from).name} → ${city(t.to).name}</h3>
+                  <p class="muted">${when} · ${t.time || ""} · ${t.seats} seats · ${money(t.currency, t.price)}</p>
+                  <div class="desk-actions">
+                    <button type="button" class="btn" data-view-bookings="${t.id}">View bookings (${tripBookings.length})</button>
+                    <button type="button" class="ghost" data-edit-trip="${t.id}">Update</button>
+                    <button type="button" class="ghost" data-delete-trip="${t.id}">Delete</button>
+                  </div>
+                </article>`;
+            }).join("") || `<div class="panel">No upcoming trips published yet.</div>`}</div>
+          </div>
+
+          <div class="stack" style="margin:28px 0">
+            <h2 style="margin:0">Requested trips</h2>
+            <div class="stack">${requests.map((r) => `
+              <article class="card desk-item">
+                <div class="row"><span class="tag ${r.status === "Confirmed" ? "ok" : "warn"}">${r.status}</span></div>
+                <h3>${r.trip}</h3>
+                <p class="muted">${r.who} · ${r.seats} seats · ${r.date}</p>
+                ${r.status === "Requested" ? `<div class="desk-actions"><button type="button" class="btn" data-accept-request="${r.id}">Accept</button><button type="button" class="ghost" data-decline-request="${r.id}">Decline</button></div>` : ""}
+              </article>`).join("")}</div>
+          </div>` : `<p class="note">Your driver profile is ${role.status.toLowerCase()}. Trip publishing opens after approval.</p>`);
+        bindRoleForms("driver");
+        if (!approved) return;
+
+        const openTripModal = (existing = null) => {
+          const prev = document.getElementById("kx-driver-trip-modal");
+          if (prev) prev.remove();
+          const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+          const existingDays = (existing && existing.scheduleDays) || [];
+          const existingType = (existing && existing.scheduleType) || "once";
+          const overlay = document.createElement("div");
+          overlay.id = "kx-driver-trip-modal";
+          overlay.className = "modal-back";
+          overlay.innerHTML = `
+            <div class="modal panel stack" role="dialog" aria-modal="true" aria-labelledby="kx-driver-trip-title">
+              <div class="modal-head">
+                <h2 id="kx-driver-trip-title">${existing ? "Update trip" : "Add trip"}</h2>
+                <button type="button" class="icon-btn" id="kx-driver-trip-close" aria-label="Close">✕</button>
+              </div>
+              <form class="stack" id="driver-trip-form">
+                <input type="hidden" name="editId" value="${existing ? existing.id : ""}">
+                <div class="grid-2">
+                  <label>From<select name="from">${cityOptions}</select></label>
+                  <label>To<select name="to">${cityOptions}</select></label>
+                </div>
+                <label>Schedule frequency
+                  <select name="scheduleType" id="driver-schedule-type">
+                    <option value="once">Once (specific date)</option>
+                    <option value="daily">Every day</option>
+                    <option value="weekly">Specific days of the week</option>
+                  </select>
+                </label>
+                <div id="driver-date-wrap">
+                  <label>Departure date<input type="date" name="date" id="driver-trip-date" value="${existing && existing.date ? existing.date : ""}"></label>
+                </div>
+                <div id="driver-days-wrap" hidden>
+                  <span style="display:block;font-weight:700;color:var(--navy);font-size:0.92rem;margin-bottom:6px">Repeat on</span>
+                  <div class="row" style="gap:8px">
+                    ${dayNames.map((d) => `
+                      <label style="display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer">
+                        <input type="checkbox" name="days" value="${d}" ${existingDays.includes(d) ? "checked" : ""}> ${d}
+                      </label>`).join("")}
+                  </div>
+                </div>
+                <div class="grid-2">
+                  <label>Departure time<input type="time" name="time" required value="${existing ? (existing.time || "06:30") : "06:30"}"></label>
+                  <label>Seats<input type="number" name="seats" min="1" value="${existing ? existing.seats : 12}"></label>
+                </div>
+                <div class="grid-2">
+                  <label>Price per seat<input type="number" name="price" min="1" value="${existing ? existing.price : 28000}"></label>
+                  <label>Currency<select name="currency"><option>₦</option><option>CFA</option><option>GH₵</option></select></label>
+                </div>
+                <p class="muted" id="driver-trip-err" style="margin:0;color:var(--bad)" hidden></p>
+                <div class="desk-actions">
+                  <button class="btn">Save trip</button>
+                  <button type="button" class="ghost" id="driver-trip-cancel">Cancel</button>
+                </div>
+              </form>
+            </div>`;
+          document.body.append(overlay);
+          const close = () => overlay.remove();
+          overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+          document.getElementById("kx-driver-trip-close").onclick = close;
+          document.getElementById("driver-trip-cancel").onclick = close;
+
+          const form = document.getElementById("driver-trip-form");
+          const scheduleType = document.getElementById("driver-schedule-type");
+          const dateWrap = document.getElementById("driver-date-wrap");
+          const daysWrap = document.getElementById("driver-days-wrap");
+          const dateInput = document.getElementById("driver-trip-date");
+          const errEl = document.getElementById("driver-trip-err");
+
+          field(form, "from").value = existing ? existing.from : "lagos";
+          field(form, "to").value = existing ? existing.to : "lome";
+          if (existing) field(form, "currency").value = existing.currency;
+          scheduleType.value = existingType;
+
+          const syncSchedule = () => {
+            const val = scheduleType.value;
+            dateWrap.hidden = val !== "once";
+            daysWrap.hidden = val !== "weekly";
+            dateInput.required = val === "once";
+          };
+          syncSchedule();
+          scheduleType.onchange = syncSchedule;
+
+          form.onsubmit = (e) => {
+            e.preventDefault();
+            errEl.hidden = true;
+            const sType = scheduleType.value;
+            const checkedDays = [...form.querySelectorAll('input[name="days"]:checked')].map((c) => c.value);
+            if (sType === "weekly" && !checkedDays.length) {
+              errEl.textContent = "Please select at least one day of the week.";
+              errEl.hidden = false;
+              return;
+            }
+            const scheduleLabel = sType === "daily" ? "Every day" : sType === "weekly" ? "Every " + checkedDays.join(", ") : dateInput.value;
+            const list = store.get("kx-driver-trips", []);
+            const next = {
+              id: field(form, "editId").value || "tx" + Date.now(),
+              from: field(form, "from").value,
+              to: field(form, "to").value,
+              date: sType === "once" ? dateInput.value : "",
+              scheduleType: sType,
+              scheduleDays: checkedDays,
+              scheduleLabel,
+              time: field(form, "time").value,
+              seats: +field(form, "seats").value,
+              price: +field(form, "price").value,
+              currency: field(form, "currency").value,
+              operator: "op1",
+              vehicle: role.vehicle,
+              pickup: "Operator park"
+            };
+            const idx = list.findIndex((t) => t.id === next.id);
+            if (idx >= 0) list[idx] = next; else list.unshift(next);
+            store.set("kx-driver-trips", list);
+            close();
+            renderDriver();
+          };
+        };
+
+        const openTripBookingsModal = (trip) => {
+          const prev = document.getElementById("kx-driver-bookings-modal");
+          if (prev) prev.remove();
+          const overlay = document.createElement("div");
+          overlay.id = "kx-driver-bookings-modal";
+          overlay.className = "modal-back";
+          const renderBookingsModal = () => {
+            const list = store.get("kx-driver-bookings", []).filter((b) => b.tripId === trip.id);
+            const when = trip.scheduleLabel || trip.date || "Scheduled";
+            overlay.innerHTML = `
+              <div class="modal panel stack" style="width:min(680px, 100%)" role="dialog" aria-modal="true" aria-labelledby="kx-driver-bookings-title">
+                <div class="modal-head">
+                  <h2 id="kx-driver-bookings-title">Trip bookings</h2>
+                  <button type="button" class="icon-btn" id="kx-driver-bookings-close" aria-label="Close">✕</button>
+                </div>
+                <p class="note" style="margin:0"><b>${city(trip.from).name} → ${city(trip.to).name}</b> · ${when} · ${trip.time || ""}</p>
+                <div style="overflow-x:auto">
+                  ${list.length ? `<table class="table">
+                    <thead>
+                      <tr><th>Passenger</th><th>Seats</th><th>Confirmation</th><th>Payment</th><th>Action</th></tr>
+                    </thead>
+                    <tbody>${list.map((b) => `
+                      <tr>
+                        <td><b>${b.passenger}</b><br><span class="muted" style="font-size:0.82rem">${b.phone || ""}</span></td>
+                        <td>${b.seats}</td>
+                        <td><span class="tag ${b.confirmationStatus === "Confirmed" ? "ok" : "warn"}">${b.confirmationStatus}</span></td>
+                        <td><span class="tag ${b.paymentStatus === "Paid" ? "ok" : "warn"}">${b.paymentStatus}</span></td>
+                        <td>
+                          ${b.confirmationStatus !== "Confirmed" ? `<button type="button" class="btn" style="min-height:34px;padding:4px 10px" data-confirm-booking="${b.id}">Confirm</button>` : `<span class="muted">Done</span>`}
+                        </td>
+                      </tr>`).join("")}</tbody>
+                  </table>` : `<p class="muted" style="margin:0">No passengers have booked this trip yet.</p>`}
+                </div>
+              </div>`;
+            document.getElementById("kx-driver-bookings-close").onclick = () => overlay.remove();
+            overlay.querySelectorAll("[data-confirm-booking]").forEach((btn) => {
+              btn.onclick = () => {
+                store.set("kx-driver-bookings", store.get("kx-driver-bookings", []).map((b) => b.id === btn.dataset.confirmBooking ? { ...b, confirmationStatus: "Confirmed" } : b));
+                renderBookingsModal();
+              };
+            });
+          };
+          document.body.append(overlay);
+          overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.remove(); });
+          renderBookingsModal();
+        };
+
+        document.getElementById("driver-add").onclick = () => openTripModal();
+        view.querySelectorAll("[data-view-bookings]").forEach((btn) => {
+          btn.onclick = () => {
+            const t = store.get("kx-driver-trips", []).find((x) => x.id === btn.dataset.viewBookings);
+            if (t) openTripBookingsModal(t);
+          };
+        });
+        view.querySelectorAll("[data-edit-trip]").forEach((btn) => {
+          btn.onclick = () => {
+            const t = store.get("kx-driver-trips", []).find((x) => x.id === btn.dataset.editTrip);
+            if (t) openTripModal(t);
+          };
+        });
+        view.querySelectorAll("[data-delete-trip]").forEach((btn) => {
+          btn.onclick = () => {
+            store.set("kx-driver-trips", store.get("kx-driver-trips", []).filter((t) => t.id !== btn.dataset.deleteTrip));
+            renderDriver();
+          };
+        });
+        view.querySelectorAll("[data-accept-request]").forEach((btn) => {
+          btn.onclick = () => {
+            store.set("kx-driver-requests", store.get("kx-driver-requests", []).map((r) => r.id === btn.dataset.acceptRequest ? { ...r, status: "Confirmed" } : r));
+            renderDriver();
+          };
+        });
+        view.querySelectorAll("[data-decline-request]").forEach((btn) => {
+          btn.onclick = () => {
+            store.set("kx-driver-requests", store.get("kx-driver-requests", []).map((r) => r.id === btn.dataset.declineRequest ? { ...r, status: "Declined" } : r));
+            renderDriver();
+          };
+        });
+      };
+
+      const bindRoleForms = (role) => {
+        const view = document.getElementById(role + "-view");
+        const current = getRole(role);
+        const edit = document.getElementById(role + "-edit");
+        const docForm = document.getElementById(role + "-doc");
+        view.querySelectorAll("[data-edit-role]").forEach((btn) => {
+          btn.onclick = () => {
+            edit.hidden = false;
+            if (role === "seller") {
+              edit.innerHTML = `<label>Shop or business<input name="name" required value="${current.name}"></label><label>Phone<input name="phone" required value="${current.phone}"></label><label>City<select name="city">${marketCityOptions}</select></label><label>Goods you sell<input name="goods" required value="${current.goods}"></label><button class="btn">Save profile</button>`;
+              field(edit, "city").value = current.city;
+            } else if (role === "agent") {
+              edit.innerHTML = `<label>Shop name<input name="name" required value="${current.name}"></label><label>Market<select name="market">${pickupMarkets.map((n) => `<option>${n}</option>`).join("")}</select></label><label>Shop number or landmark<input name="shop" required value="${current.shop}"></label><label>City<select name="city">${marketCityOptions}</select></label><label>Opening hours<select name="hours"><option>Morning to evening</option><option>Morning only</option><option>Afternoon only</option></select></label><button class="btn">Save profile</button>`;
+              field(edit, "market").value = current.market;
+              field(edit, "city").value = current.city;
+              field(edit, "hours").value = current.hours;
+            } else {
+              edit.innerHTML = `<label>Name or company<input name="name" required value="${current.name}"></label><label>Plate number<input name="plate" required value="${current.plate}"></label><label>Driver licence number<input name="licence" required value="${current.licence}"></label><label>Insurance policy<input name="insurance" required value="${current.insurance}"></label><button class="btn">Save profile</button>`;
+            }
+            edit.onsubmit = (e) => {
+              e.preventDefault();
+              const next = { ...current, ...Object.fromEntries(new FormData(edit)) };
+              setRole(role, next);
+              renderAll();
+            };
+          };
+        });
+        view.querySelectorAll("[data-doc-role]").forEach((btn) => {
+          btn.onclick = () => { docForm.hidden = false; };
+        });
+        if (docForm) {
+          docForm.onsubmit = (e) => {
+            e.preventDefault();
+            const file = field(docForm, "doc").files[0];
+            if (!file) return;
+            setRole(role, { ...current, docs: (current.docs || []).concat(file.name) });
+            renderAll();
+          };
+        }
+        view.querySelectorAll("[data-approve-role]").forEach((btn) => {
+          btn.onclick = () => {
+            setRole(role, { ...current, status: "Approved" });
+            renderAll();
+          };
+        });
+        view.querySelectorAll("[data-resubmit-role]").forEach((btn) => {
+          btn.onclick = () => {
+            setRole(role, { ...current, status: "Pending" });
+            renderAll();
+          };
+        });
+      };
+
+      const seedBuyerRequestsAndOffers = () => {
+        if (!store.get("kx-my-requests-seeded", false)) {
+          const existingReqs = store.get("kx-buyer-requests", []);
+          const sampleReqs = [
+            { id: "MY-W1", item: "Refined palm oil", qty: "30 kegs (25L)", city: "Lagos", who: user.name, market: "ng" },
+            { id: "MY-W2", item: "School bags", qty: "15 dozens", city: "Ibadan", who: user.name, market: "ng" }
+          ];
+          const mergedReqs = existingReqs.slice();
+          sampleReqs.forEach((r) => { if (!mergedReqs.some((x) => x.id === r.id)) mergedReqs.push(r); });
+          store.set("kx-buyer-requests", mergedReqs);
+
+          const existingOffers = store.get("kx-request-offers", []);
+          const sampleOffers = [
+            { id: "OFR-1", requestId: "MY-W1", requestItem: "Refined palm oil", supplier: "Oyo Mills", phone: "+234 803 221 9011", price: 620000, currency: "₦", qty: "30 kegs (25L)", note: "Fresh batch ready for dispatch from Ibadan.", status: "Pending", date: "25 Dec 2026" },
+            { id: "OFR-2", requestId: "MY-W1", requestItem: "Refined palm oil", supplier: "Amina Foods", phone: "+234 800 000 0000", price: 645000, currency: "₦", qty: "30 kegs (25L)", note: "Delivered to Trade Fair desk within 24h.", status: "Pending", date: "26 Dec 2026" },
+            { id: "OFR-3", requestId: "MY-W2", requestItem: "School bags", supplier: "Balogun Textiles", phone: "+234 805 110 4432", price: 285000, currency: "₦", qty: "15 dozens", note: "Mixed primary & secondary sizes in stock.", status: "Accepted", date: "24 Dec 2026" }
+          ];
+          const mergedOffers = existingOffers.slice();
+          sampleOffers.forEach((o) => { if (!mergedOffers.some((x) => x.id === o.id)) mergedOffers.push(o); });
+          store.set("kx-request-offers", mergedOffers);
+          store.set("kx-my-requests-seeded", true);
+        }
+      };
+
+      const renderBuyerRequests = () => {
+        seedBuyerRequestsAndOffers();
+        const view = document.getElementById("requests-view");
+        const requests = store.get("kx-buyer-requests", []);
+        const offers = store.get("kx-request-offers", []);
+        const offerStatusClass = (s) => s === "Accepted" ? "ok" : s === "Declined" ? "bad" : "warn";
+        view.innerHTML = `
+          <div class="row" style="justify-content:space-between">
+            <div>
+              <h1>Your buyer requests</h1>
+              <p class="lead">Track requests you posted and review offers received from suppliers.</p>
+            </div>
+            <a class="btn" href="market.html#requests">Post new request</a>
+          </div>
+          <div class="stack">${requests.length ? requests.map((req) => {
+            const mInfo = D.markets.find((x) => x.id === req.market) || market();
+            const reqOffers = offers.filter((o) => o.requestId === req.id);
+            return `
+              <article class="panel stack">
+                <div class="row" style="justify-content:space-between">
+                  <div class="row">
+                    <span class="tag">${mInfo.name} Market</span>
+                    <span class="muted">${req.city}</span>
+                  </div>
+                  <span class="tag ${reqOffers.length ? "ok" : "warn"}">${reqOffers.length} ${reqOffers.length === 1 ? "offer" : "offers"} received</span>
+                </div>
+                <div>
+                  <h2 style="margin:0 0 4px">${req.item}</h2>
+                  <p class="muted" style="margin:0">Quantity needed: ${req.qty}${req.who ? " · Posted by " + req.who : ""}</p>
+                </div>
+                <div class="stack" style="gap:8px;padding-top:8px;border-top:1px solid var(--line)">
+                  <b style="color:var(--navy)">Offers received</b>
+                  ${reqOffers.length ? reqOffers.map((o) => `
+                    <div class="card desk-item" style="box-shadow:none">
+                      <div class="row" style="justify-content:space-between">
+                        <div>
+                          <b>${o.supplier}</b>
+                          <span class="muted"> · ${o.phone || "No phone"}</span>
+                        </div>
+                        <span class="tag ${offerStatusClass(o.status)}">${o.status}</span>
+                      </div>
+                      <p class="price" style="margin:0">${money(o.currency || mInfo.currency, o.price)} <span class="muted" style="font-size:0.88rem;font-weight:600">for ${o.qty}</span></p>
+                      ${o.note ? `<p class="muted" style="margin:0">${o.note}</p>` : ""}
+                      <div class="row" style="justify-content:space-between">
+                        <span class="muted" style="font-size:0.82rem">${o.date || ""}</span>
+                        ${o.status === "Pending" ? `
+                          <div class="desk-actions">
+                            <button type="button" class="btn" data-offer-action="Accepted" data-offer-id="${o.id}">Accept offer</button>
+                            <button type="button" class="ghost" data-offer-action="Declined" data-offer-id="${o.id}">Decline</button>
+                          </div>` : ""}
+                      </div>
+                    </div>`).join("") : `<p class="muted" style="margin:0">No offers received yet.</p>`}
+                </div>
+              </article>`;
+          }).join("") : `<div class="panel">You haven’t posted any buyer requests yet.</div>`}</div>`;
+        view.querySelectorAll("[data-offer-action]").forEach((btn) => {
+          btn.onclick = () => {
+            const nextStatus = btn.dataset.offerAction;
+            const id = btn.dataset.offerId;
+            store.set("kx-request-offers", store.get("kx-request-offers", []).map((o) => o.id === id ? { ...o, status: nextStatus } : o));
+            renderBuyerRequests();
+          };
+        });
+      };
+
+      const renderDash = () => {
+        ["seller", "agent", "driver"].forEach((role) => {
+          const current = getRole(role);
+          document.getElementById("dash-" + role).textContent = current ? current.status : "Not registered";
+        });
+      };
+
+      const renderAll = () => {
+        renderDash();
+        renderBuyerRequests();
+        renderSeller();
+        renderAgent();
+        renderDriver();
+      };
+
+      const panelFromHash = () => {
+        const hash = location.hash.replace("#", "");
+        return panels.includes(hash) ? hash : "dashboard";
+      };
+      const showPanel = (panel) => {
+        menu.forEach((b) => b.setAttribute("aria-pressed", b.dataset.panel === panel));
+        panels.forEach((name) => { document.getElementById("panel-" + name).hidden = name !== panel; });
+        const next = panel === "dashboard" ? "account.html" : "account.html#" + panel;
+        if ((panel === "dashboard" && location.hash) || (panel !== "dashboard" && location.hash !== "#" + panel)) {
+          history.replaceState(null, "", next);
+        }
+      };
+      menu.forEach((b) => b.onclick = () => showPanel(b.dataset.panel));
+      document.querySelectorAll("[data-jump]").forEach((a) => {
+        a.onclick = (e) => { e.preventDefault(); showPanel(a.dataset.jump); };
+      });
+      window.addEventListener("hashchange", () => showPanel(panelFromHash()));
+      document.getElementById("out").onclick = () => {
+        localStorage.removeItem("kx-session");
+        location.href = "index.html";
+      };
+      renderAll();
+      showPanel(panelFromHash());
+    };
+  </script>
+</body>
+</html>

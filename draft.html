@@ -1,0 +1,651 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Krossa: book, move, trade</title>
+<meta name="claude:search" content="Krossa is a West African app demo for transport, logistics and trade. Save ride requests, cargo bookings and marketplace listings across Nigeria, Benin, Togo, Ghana and Côte d’Ivoire. Navy and orange road-sign styling.">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--ink:#001658;--mute:#4a577f;--line:#cfd7ea;--or:#ff7300;box-sizing:border-box;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#060d26;--card:#0e1940;--ink:#eef2ff;--mute:#aab5da;--line:#2b396b;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#060d26;--card:#0e1940;--ink:#eef2ff;--mute:#aab5da;--line:#2b396b;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+.logo{background:#fff;border-radius:14px;padding:10px;text-align:center}.logo img{max-width:100%;max-height:90px}
+h1{font-size:2rem;line-height:1.1;font-weight:900;margin:20px 0 14px}h2{margin:18px 0 10px}
+nav{display:flex;gap:4px;border-bottom:3px solid var(--line);margin-bottom:16px}
+nav button{flex:1;background:none;border:0;border-bottom:4px solid transparent;margin-bottom:-3px;color:var(--mute);padding:10px 2px}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--or)}
+button,input,select{font:inherit;font-weight:600}button{cursor:pointer}
+label{display:block;font-size:.9rem;color:var(--mute);margin-top:12px}
+input,select{width:100%;padding:11px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.road{position:relative;padding-left:34px}.road:before{content:"";position:absolute;left:4px;top:14px;bottom:4px;width:18px;border-radius:9px;background:#001658 linear-gradient(#fff 50%,transparent 0) center/3px 18px repeat-y}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.go{width:100%;background:var(--or);color:#001658;border:0;border-radius:8px;padding:14px;margin-top:18px;font-weight:900}
+.link{background:none;border:0;color:var(--ink);text-decoration:underline;padding:6px 0}
+.item{background:var(--card);border-left:6px solid var(--or);border-radius:8px;padding:12px 14px;margin-bottom:10px}
+.item p{margin:2px 0;color:var(--mute)}
+#msg{font-weight:600;min-height:1.5em}small{color:var(--mute);display:block;margin-top:24px}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}[hidden]{display:none}
+
+main{max-width:1000px}.logo img{width:min(100%,560px);max-height:none;height:auto}
+.pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(6px,2vw,18px);margin:16px 0}
+.pillars button{background:#001658;color:#fff;border:3px solid transparent;border-radius:14px;padding:14px 4px;font-weight:900;font-size:clamp(.72rem,3vw,1.2rem);min-width:0}
+.pillars button:nth-child(2){background:#ff7300}
+.pillars button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 3px var(--or)}
+.ic{display:flex;align-items:center;justify-content:center;height:clamp(52px,13vw,110px);margin-bottom:8px}.ic img,.ic svg{width:72%;max-width:140px;height:100%;object-fit:contain}
+.cols{display:grid;gap:24px}@media(min-width:800px){.cols{grid-template-columns:3fr 2fr;align-items:start}}
+.cols>*{min-width:0}@media(max-width:420px){.two{grid-template-columns:1fr}}
+textarea{width:100%;font:inherit;padding:11px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+fieldset{border:0;padding:0;margin:12px 0 0;min-width:0}legend{color:var(--mute);font-size:.9rem;padding:0}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}fieldset label{margin-top:4px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:18px}@media(min-width:800px){.tiles{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.tiles div{background:var(--card);border-radius:14px;padding:14px 4px;text-align:center;border-bottom:4px solid var(--or);font-size:clamp(.75rem,2.6vw,.92rem);line-height:1.2}
+.tiles svg{width:44px;height:44px;padding:9px;border-radius:50%;background:#001658;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;margin:0 auto 8px}.tiles.logistics svg{background:#ff7300;stroke:#001658}.tiles b{display:block;font-weight:900}
+.cols{display:block}.cols>div{min-width:0}
+nav{border:0;gap:5px}nav button{border:0;margin:0;background:var(--card);border-radius:30px;padding:10px 3px;white-space:nowrap;font-size:clamp(.8rem,3.5vw,1rem)}nav button[aria-selected=true]{background:var(--or);color:#001658}
+#msg:empty{display:none}
+form{background:var(--card);border-radius:18px;padding:18px;border-top:6px solid var(--or);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 16px;align-content:start}
+form>h2,form>fieldset,form>.go{grid-column:1/-1}form h2{margin:0}input,select,textarea{background:var(--bg)!important}textarea{min-height:52px}
+#list,#explore:not([hidden]),#trips:not([hidden]){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;margin-top:14px}
+.item{border-left:0;border-top:6px solid var(--or);border-radius:14px;margin:0}.item h3{margin:8px 0 2px;line-height:1.2}
+.tags{display:flex;gap:6px}.tags span{font-size:.8rem;font-weight:900;border-radius:20px;padding:2px 10px;border:1.5px solid var(--line)}.tags .off{background:#001658;color:#fff}.tags .want{background:#ff7300;color:#001658}
+.tiles.trade{grid-template-columns:repeat(3,minmax(0,1fr))}.tiles button{background:var(--card);color:var(--ink);border:0;border-bottom:4px solid var(--or);border-radius:14px;padding:14px 4px}.tiles button[aria-pressed=true]{background:var(--or);color:#001658}
+.card img{width:100%;height:160px;object-fit:cover;border-radius:8px;margin-bottom:8px}.tags{flex-wrap:wrap}.tags .ok{background:#0a7a3d;color:#fff;border-color:#0a7a3d}.tel{display:block;color:var(--ink);font-weight:900;margin-top:6px}.note{margin:0;color:var(--mute)}
+.pillars{position:fixed;left:0;right:0;bottom:0;z-index:5;margin:0;grid-template-columns:repeat(5,1fr);gap:4px;background:var(--card);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -2px 12px #0003;max-width:700px;margin:auto}
+.pillars button{padding:6px 0;font-size:clamp(.66rem,2.8vw,.9rem);background:#001658}.ic{height:36px;margin-bottom:2px}.ic svg{width:32px}main{padding-bottom:120px}
+.pillars button.x{background:var(--bg);color:var(--ink)}.x svg{fill:none;stroke:currentColor;stroke-width:2}
+nav button{display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:16px;font-size:1rem;font-weight:900;min-height:84px;justify-content:center}nav svg{width:36px;height:36px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}nav button[hidden]{display:none}
+.tiles.transport,.tiles.logistics{display:none}
+input,select,.go{min-height:54px;font-size:1.1rem}.acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.acts>*{border:0;border-radius:10px;padding:12px 4px;text-align:center;font-weight:900;text-decoration:none;background:#001658;color:#fff}.acts>:nth-child(2){background:#0a7a3d}.acts>:nth-child(3){background:#ff7300;color:#001658}
+.say{float:right;background:var(--card);color:var(--ink);border:2px solid var(--or);border-radius:30px;padding:8px 14px;font-weight:900}h1{font-size:1.6rem}
+#cats{display:grid;grid-auto-flow:column;grid-auto-columns:96px;gap:6px;overflow-x:auto;padding:10px 0}#cats button{border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font-size:.8rem;padding:10px 4px;line-height:1.3}#cats button[aria-pressed=true]{border-color:var(--or);background:var(--or);color:#001658}
+#list{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))!important;gap:8px!important}#list .card{padding:8px;min-width:0;overflow-wrap:anywhere;content-visibility:auto;contain-intrinsic-size:auto 420px}#list .card img{height:110px}#list h3{font-size:1rem}#list .acts{grid-template-columns:1fr}#list .acts>*{font-size:.85rem;padding:9px 2px}
+#tf{display:block}#tf>*,#tf fieldset{margin-top:16px}legend{font-weight:900;font-size:1.05rem;color:var(--ink);margin-bottom:8px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}.chips label{margin:0;position:relative}.chips input{position:absolute;opacity:0;width:100%;height:100%;min-height:0}
+.chips span{display:flex;align-items:center;justify-content:center;text-align:center;height:100%;min-height:58px;padding:6px;border:2px solid var(--line);border-radius:14px;color:var(--ink);font-weight:900;font-size:.88rem;line-height:1.2;pointer-events:none}
+.chips input:checked+span{background:var(--or);border-color:var(--or);color:#001658}.chips input:focus-visible+span{outline:3px solid var(--ink)}
+.drop{position:relative;border:3px dashed var(--or);border-radius:16px;padding:30px 8px;text-align:center;font-weight:900;color:var(--ink);margin:0}.drop input{position:absolute;inset:0;opacity:0;height:100%}
+#prev,.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}#prev button,.thumbs button{border:0;padding:0;background:none;position:relative}#prev img{width:64px;height:64px;object-fit:cover;border-radius:8px}#prev span{position:absolute;top:0;right:0;background:#001658;color:#fff;border-radius:50%;width:22px}#list .card .thumbs img{width:32px;height:32px;margin:0}
+.step,.price{display:grid;grid-template-columns:64px 1fr 64px;gap:8px}.step button{border:0;border-radius:12px;background:#001658;color:#fff;font-size:1.8rem}.price{grid-template-columns:100px 1fr}
+#deal{position:fixed;inset:0;z-index:20;background:#000a;display:flex;align-items:flex-end;justify-content:center}#deal[hidden]{display:none}
+.sheet{background:var(--card);width:100%;max-width:520px;max-height:92%;overflow:auto;border-radius:22px 22px 0 0;padding:18px;text-align:center}.sheet h2{margin:0}.big,.timer{font-size:2.2rem;font-weight:900}.timer{font-size:3.5rem}progress{width:100%;accent-color:#ff7300}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.quick.two{grid-template-columns:1fr 1fr}.quick button{border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:52px;font-weight:900}.quick .yes{background:#0a7a3d;color:#fff}.quick .no{background:#b3261e;color:#fff}
+.seller{border:2px dashed var(--line);border-radius:14px;padding:10px;margin:14px 0}#list .acts>.offer{background:#ff7300;color:#001658;grid-row:1;font-size:1rem}
+</style></head><body><main>
+<div class="logo"><div class="wm">KROSSA<i>.NG</i></div><div class="sl">BOOK • MOVE • TRADE</div></div>
+<h1>Book. Move. Trade.</h1>
+<div class="pillars"><button type="button" id="p-transport"><span class="ic"><img alt="" src="data:image/png;base64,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"></span>TRANSPORT</button><button type="button" id="p-logistics"><span class="ic"><img alt="" src="data:image/png;base64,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"></span>LOGISTICS</button><button type="button" id="p-trade"><span class="ic"><svg viewBox="0 0 120 100" fill="#fff" role="img" aria-label="Shopping cart"><path d="M3 8h19l17 58h62" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 22h89l-13 33H38z"/><circle cx="46" cy="87" r="10"/><circle cx="92" cy="87" r="10"/></svg></span>TRADE</button></div>
+<div id="info"></div>
+<nav role="tablist"></nav>
+<p id="msg" role="status"></p><div class="cols"><div>
+<section id="book"><form id="f">
+<div class="road"><label for="from">Pick-up city</label><select id="from"></select>
+<button type="button" class="link" id="swap">Swap cities</button>
+<label for="to">Destination</label><select id="to"></select></div>
+<label for="type">Kind of ride</label><select id="type"><option>Cross-country ride</option><option>Tour or travel experience</option><option>Visitor transfer</option></select>
+<div class="two"><div><label for="date">Travel date</label><input id="date" type="date" required></div>
+<div><label for="pax">Passengers</label><input id="pax" type="number" min="1" max="50" value="1" required></div></div>
+<div class="two"><div><label for="name">Your name</label><input id="name" required></div>
+<div><label for="tel">Phone number</label><input id="tel" type="tel" required></div></div>
+<button class="go">Book now</button></form></section>
+<section id="logistics" hidden><form id="lf" data-kind="Cargo booking"><h2>Book cargo or freight</h2>
+<div class="two"><label>Pick-up city<select name="From" class="city"></select></label><label>Delivery city<select name="To" class="city"></select></label></div>
+<label>Service<select name="Service"><option>Cargo and freight booking</option><option>Delivery and dispatch</option><option>Recurring business cargo</option><option>Fleet and vehicle management</option></select></label>
+<label>Describe your goods<textarea name="Goods" required></textarea></label>
+<div class="two"><label>Weight in kg<input name="Weight (kg)" type="number" min="0.1" step="any" required></label><label>Quantity (QTY)<input name="Quantity" type="number" min="1" required></label></div>
+<fieldset><legend>Dimensions per item, in cm</legend><div class="three"><label>Length<input name="Length (cm)" type="number" min="1" step="any" required></label><label>Width<input name="Width (cm)" type="number" min="1" step="any" required></label><label>Height<input name="Height (cm)" type="number" min="1" step="any" required></label></div></fieldset>
+<label>Pick-up date<input name="Date" type="date" required></label>
+<label>Phone number<input name="Phone" type="tel" required></label><button class="go">Save cargo booking</button></form></section>
+<section id="market" hidden><h2 id="mh">Sellers</h2><p class="note">Wholesale only: bulk, cartons and dozens for West African buyers.</p>
+<div class="two"><label>Search goods or cities<input id="q" type="search"></label><label>Sold in<select id="fu"><option value="">Any unit</option><option>Bulk</option><option>Cartons</option><option>Dozens</option></select></label></div><div id="cats"></div><p id="count" class="note" role="status"></p><div id="list"></div><button type="button" class="go" id="more">Show more</button></section>
+<section id="trade" hidden><form id="tf"><h2>Post goods</h2>
+<fieldset><legend>I am a</legend><div class="chips"><label><input type="radio" name="role" value="Seller" checked><span>🏷️ Seller</span></label><label><input type="radio" name="role" value="Supplier"><span>📦 Supplier</span></label><label><input type="radio" name="role" value="Buyer"><span>🛒 Buyer</span></label></div></fieldset>
+<fieldset><legend>1. Add pictures (at least 3, up to 5)</legend><label class="drop">📷 Tap to add pictures<input id="pic" type="file" accept="image/*" multiple></label><div id="prev"></div></fieldset>
+<fieldset><legend>2. Choose a category</legend><div class="chips" id="pc"></div></fieldset>
+<fieldset><legend>3. Goods</legend><input name="item" list="gl" required aria-label="Name of goods" placeholder="Name of goods"><datalist id="gl"></datalist></fieldset>
+<fieldset><legend>4. Sold in</legend><div class="chips"><label><input type="radio" name="unit" value="Bulk"><span>🚛 Bulk</span></label><label><input type="radio" name="unit" value="Cartons" checked><span>📦 Cartons</span></label><label><input type="radio" name="unit" value="Dozens"><span>🥚 Dozens</span></label></div></fieldset>
+<fieldset><legend>Minimum order</legend><div class="step"><button type="button" data-n="-1" aria-label="Less">−</button><input name="min" type="number" min="1" value="10" required aria-label="Minimum order"><button type="button" data-n="1" aria-label="More">+</button></div></fieldset>
+<fieldset><legend>Price for one unit</legend><div class="price"><select name="cur" aria-label="Currency"><option>₦</option><option>CFA</option><option>GH₵</option></select><input name="price" type="number" min="1" required aria-label="Price"></div></fieldset>
+<fieldset><legend>City</legend><select name="city" class="city" aria-label="City"></select></fieldset>
+<fieldset><legend>More details (not required)</legend><textarea name="info" aria-label="More details"></textarea></fieldset>
+
+<label>Name<input name="who"></label><label>Phone<input name="tel" type="tel"></label><button class="go">Post now</button></form></section>
+<section id="trips" hidden></section>
+<section id="explore" hidden></section>
+<section id="drive" hidden><form id="d"><h2>Drive or partner with Krossa</h2>
+<label for="dn">Name or company</label><input id="dn" required>
+<label for="dt">Phone number</label><input id="dt" type="tel" required>
+<label for="dc">City</label><select id="dc"></select>
+<label for="dv">Vehicle</label><select id="dv"><option>Car</option><option>SUV</option><option>Minibus</option><option>Bus</option><option>Fleet of vehicles</option></select>
+<button class="go">Save application</button></form></section>
+</div></div>
+<small>Demo version: requests and applications stay on this device and are not yet sent to Krossa.</small>
+</main><script>
+const $=i=>document.getElementById(i);
+const C=["Lagos, Nigeria","Ibadan, Nigeria","Abuja, Nigeria","Cotonou, Benin","Ouidah, Benin","Lomé, Togo","Kpalimé, Togo","Accra, Ghana","Cape Coast, Ghana","Abidjan, Côte d’Ivoire","Grand-Bassam, Côte d’Ivoire"];
+for(const e of[$("from"),$("to"),$("dc"),...document.querySelectorAll(".city")])C.forEach(c=>e.add(new Option(c)));
+document.querySelector("[name=To]").value=C[5];
+$("to").value=C[5];
+const n=new Date();$("date").min=$("date").value=new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const cd=document.querySelector("#lf [type=date]");cd.min=cd.defaultValue=$("date").value;
+let trips=[];try{trips=JSON.parse(localStorage.getItem("krossa")||"[]")}catch(e){}
+const save=()=>{try{localStorage.setItem("krossa",JSON.stringify(trips))}catch(e){}};
+const el=(t,x,p)=>{const e=document.createElement(t);e.textContent=x;p&&p.append(e);return e};
+const tabs={book:"Book a ride",logistics:"Book cargo",market:"Market",trade:"Post",trips:"My requests",explore:"Explore",drive:"Drive"};
+const I={car:"M3 16v-4l2-5h14l2 5v4H3zM3 12h18M6 16v3M18 16v3",map:"M12 21s-7-6-7-12a7 7 0 0114 0c0 6-7 12-7 12zM12 11a2 2 0 100-4 2 2 0 000 4z",sun:"M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2",bag:"M5 8h14v12H5zM9 8V4h6v4",people:"M9 11a3 3 0 100-6 3 3 0 000 6zM3 20a6 6 0 0112 0M17 11a2.5 2.5 0 100-5M17 14a5 5 0 014 6",bus:"M5 4h14v13H5zM5 11h14M8 17v3M16 17v3",box:"M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10",globe:"M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c-6 6-6 12 0 18M12 3c6 6 6 12 0 18",clock:"M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l4 2",repeat:"M4 11V8h14l-3-3M20 13v3H6l3 3",tag:"M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01",chat:"M4 5h16v11H9l-5 4z",search:"M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5",leaf:"M5 19C4 9 10 4 20 4c0 10-5 16-15 15zM5 19l8-8"};
+const P={transport:{t:["book","explore","drive"],s:[["globe","Cross-country rides"],["sun","Tours & travel"],["map","Destinations"],["bag","Visitor transfers"],["people","Driver partners"],["bus","Fleet partners"]]},
+logistics:{t:["logistics"],s:[["box","Cargo & freight"],["globe","Cross-border"],["map","Tracking"],["clock","Dispatch & delivery"],["repeat","Business cargo"],["people","Carrier partners"]]},
+trade:{t:["market","trade"],s:[["tag","Sellers"],["bag","Buyers"],["box","Suppliers"]]}};
+let pillar="transport",group="Seller";
+function show(k){for(const t in tabs){$(t).hidden=t!==k;$("t-"+t).setAttribute("aria-selected",t===k);$("t-"+t).hidden=!P[pillar].t.includes(t)}$("msg").textContent=""}
+function pick(p){pillar=p;const x=P[p];for(const k in P)$("p-"+k).setAttribute("aria-pressed",k===p);const i=$("info");i.textContent="";i.className="tiles "+p;x.s.forEach(([k,v])=>{const d=el(p==="trade"?"button":"div","",i);if(p==="trade"){d.type="button";d.setAttribute("aria-pressed",v===group+"s");d.onclick=()=>{group=v.slice(0,-1);pick("trade")}}d.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+I[k]+'"/></svg>';el("b",v,d)});show(x.t[0])}
+for(const k in tabs){const b=el("button",tabs[k],document.querySelector("nav"));b.id="t-"+k;b.type="button";b.role="tab";b.onclick=()=>show(k)}
+for(const k in P)$("p-"+k).onclick=()=>pick(k);
+function list(){const s=$("trips");s.textContent="";if(!trips.length){el("p","No orders yet. Tap Ride, Send or Market below to start.",s);return}
+trips.forEach((t,i)=>{const d=el("div","",s);d.className="item";if(t.kind){el("strong",t.kind,d);t.rows.forEach(r=>el("p",r,d));if(t.seller){el("p",t.my?"Your rating":"Rate this seller",d);const w=el("div","",d);w.className="stars";[1,2,3,4,5].forEach(n=>{const b=el("button",n<=(t.my||0)?"★":"☆",w);b.type="button";b.setAttribute("aria-label",n+" stars");b.onclick=()=>{t.my=n;save();list()}})}}else{el("strong",t.from+" to "+t.to,d);el("p",t.type+", "+t.date+", passengers: "+t.pax,d);el("p",t.name+", "+t.tel,d)}
+const b=el("button","Remove request",d);b.className="link";b.onclick=()=>{trips.splice(i,1);save();list();$("msg").textContent="Request removed."}})}
+[["Lekki Conservation Centre","Forest trails and a canopy walkway.",0],["Door of No Return","A memorial to the Atlantic slave trade.",4],["Grand Marché","Lomé’s busy central market.",5],["Cape Coast Castle","A historic fort and museum on the coast.",8],["Grand-Bassam old town","A heritage seaside town.",10]].forEach(([a,b,c])=>{
+const d=el("div","",$("explore"));d.className="item";el("strong",a,d);el("p",C[c]+". "+b,d);const x=el("button","Plan a ride here",d);x.className="link";
+x.onclick=()=>{$("to").value=C[c];$("type").selectedIndex=1;if($("from").value===C[c])$("from").selectedIndex=0;show("book")}});
+$("swap").onclick=()=>{[$("from").value,$("to").value]=[$("to").value,$("from").value]};
+$("f").onsubmit=e=>{e.preventDefault();const t={};for(const k of["from","to","type","date","pax","name","tel"])t[k]=$(k).value;
+if(t.from===t.to){$("msg").textContent="Choose a destination different from your pick-up city.";$("msg").scrollIntoView();return}
+trips.unshift(t);save();list();show("trips");$("msg").textContent="Ride request saved.";$("msg").scrollIntoView()};
+$("d").onsubmit=e=>{e.preventDefault();try{localStorage.setItem("krossa-driver",JSON.stringify(["dn","dt","dc","dv"].map(i=>$(i).value)))}catch(x){}e.target.reset();$("msg").textContent="Application saved.";$("msg").scrollIntoView()};
+for(const f of[$("lf")])f.onsubmit=e=>{e.preventDefault();const d=[...new FormData(f)];const v=Object.fromEntries(d);
+if(v.From&&v.From===v.To){$("msg").textContent="Choose a delivery city different from the pick-up city.";$("msg").scrollIntoView();return}
+trips.unshift({kind:f.dataset.kind,rows:d.map(([k,x])=>k+": "+x)});save();f.reset();if(f.id==="lf")f.elements.To.value=C[5];list();show("trips");$("msg").textContent=f.dataset.kind+" saved.";$("msg").scrollIntoView()};
+let mine=[];try{mine=JSON.parse(localStorage.getItem("krossa-wholesale")||"[]")}catch(e){}
+const art=(shape,label)=>"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 180"><rect width="300" height="180" fill="#e6ebf7"/>'+[55,125,195].map(x=>shape==="sack"?'<path d="M'+(x+10)+' 45h30l-6 14q28 25 22 76h-62q-6-51 22-76z" fill="#ff7300"/>':'<rect x="'+x+'" y="62" width="58" height="72" rx="5" fill="#ff7300"/><path d="M'+(x+29)+' 62v24" stroke="#001658" stroke-width="7"/>').join("")+'<text x="150" y="165" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#001658">'+label+' (sample)</text></svg>');
+const CATS={"Food & farming":"🌾 Cassava chips,🫘 Soybeans,🥜 Cashew nuts,🍚 Rice,🛢️ Palm oil","Vehicles & parts":"🛞 Tyres,⚙️ Motor spare parts,🔋 Car batteries,🏍️ Motorcycles,🛢️ Engine oil","Phones & tablets":"📱 Smartphones,🔌 Chargers,🎧 Earphones,🔋 Power banks,📱 Tablets","Electronics":"📺 Televisions,🔊 Speakers,💡 LED bulbs,🌀 Fans,⚡ Generators","Home & furniture":"🪑 Plastic chairs,🛏️ Mattresses,🍳 Cooking pots,🪣 Buckets,🛋️ Sofas","Fashion":"👗 Fabrics,👟 Shoes,👜 Bags,👕 T-shirts,⌚ Watches","Beauty & care":"🧴 Body lotion,🧼 Soap,💇 Hair extensions,🌸 Perfume,🪥 Toothpaste","Building & repair":"🧱 Cement,🔩 Iron rods,🎨 Paint,🚰 Pipes,🔨 Hand tools","Commercial equipment":"🧵 Sewing machines,❄️ Freezers,⚖️ Weighing scales,🚜 Farm machines,🛒 Shop trolleys","Babies & kids":"🍼 Feeding bottles,🧸 Toys,👶 Diapers,🎒 School bags,🚲 Kids bicycles","Animals & feed":"🐔 Poultry,🌽 Animal feed,🐟 Fish,🥚 Eggs,🐐 Goats","Drinks & groceries":"🥤 Soft drinks,🧃 Juice,🍝 Spaghetti,🥫 Tomato paste,🧂 Salt","Office & school":"📚 Exercise books,🖊️ Pens,📄 Printing paper,🖨️ Printers,🧮 Calculators","Services":"📦 Packaging,🏬 Warehousing,🔧 Repairs,🖨️ Printing,🧹 Cleaning"};
+const pics={},pic=(ic,n,v=1)=>pics[n+v]||(pics[n+v]="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150"><rect width="200" height="150" fill="#e6ebf7"/><text x="100" y="90" font-size="70" text-anchor="middle">'+ic+'</text><text x="100" y="135" font-size="13" font-family="sans-serif" text-anchor="middle" fill="#001658">'+n+' (sample '+v+')</text></svg>'));
+const goods=Object.entries(CATS).flatMap(([cat,l])=>l.split(",").map(x=>{const i=x.indexOf(" ");return{cat,ic:x.slice(0,i),item:x.slice(i+1)}}));
+const ex=Array.from({length:12000},(_,i)=>{const g=goods[i%goods.length],role=["Seller","Buyer","Supplier"][(i/goods.length|0)%3],city=C[(i*7)%C.length],ng=city.includes("Nigeria"),gh=city.includes("Ghana"),p=(5+(i*13)%90)*(ng?1000:gh?10:500);
+return{role,cat:g.cat,item:g.item,unit:["Bulk","Cartons","Dozens"][i%3],min:5*(1+i%20),city,kind:["Trader","Company","Broker","Dealer"][i%4],ok:i%4===0||i%3===0,stars:[5,4,3,5,4][(i*7)%5],reviews:3+(i*11)%200,tel:"+000 000 0000",who:"Example "+role.toLowerCase()+" "+(i+1),info:(ng?"₦ ":gh?"GH₵ ":"CFA ")+p.toLocaleString("en")+" per unit",img:pic(g.ic,g.item),price:p,cur:ng?"₦":gh?"GH₵":"CFA",pics:[1,2,3].map(v=>pic(g.ic,g.item,v))}});
+let cat="",shown=24;
+[["","🧺 All"],...Object.entries(CATS).map(([c,l])=>[c,l.split(" ")[0]+" "+c])].forEach(([v,t])=>{const b=el("button",t,$("cats"));b.type="button";b.dataset.c=v;b.onclick=()=>{cat=v;shown=24;market()}});
+
+function market(){const box=$("list"),q=$("q").value.toLowerCase();box.textContent="";$("mh").textContent=group+"s";
+const found=mine.concat(ex).filter(x=>x.role===group&&(!cat||x.cat===cat)&&(!$("fu").value||x.unit===$("fu").value)&&(x.item+" "+x.city+" "+(x.cat||"")+(typeof D!=="undefined"?" "+(D[x.item]||""):"")).toLowerCase().includes(q));
+if(!found.length)el("p","No listings match. Change the search or unit, or post your own.",box);
+for(const b of $("cats").children)b.setAttribute("aria-pressed",b.dataset.c===cat);$("count").textContent=found.length.toLocaleString("en")+" listings";$("more").hidden=found.length<=shown;
+found.sort((a,b)=>((mine.includes(b)?20:0)+(b.stars||0)*2+(b.ok?1:0))-((mine.includes(a)?20:0)+(a.stars||0)*2+(a.ok?1:0))).slice(0,shown).forEach(x=>{const d=el("div","",box);d.className="item card";const im=el("img","",d);im.loading="lazy";im.src=x.img;im.alt=x.item;
+const g=el("div","",d);g.className="tags";el("span",x.unit,g).className="off";0;
+if(x.pics&&x.pics.length>1){const t=el("div","",d);t.className="thumbs";x.pics.forEach((u,n)=>{const b=el("button","",t);b.type="button";b.setAttribute("aria-label","Picture "+(n+1));const m=el("img","",b);m.src=u;m.alt="";b.onclick=()=>im.src=u})}el("h3",x.item,d);el("p","Minimum order: "+x.min+" "+(x.unit==="Bulk"?"bulk units":x.unit.toLowerCase()),d);if(x.info)el("p",x.info,d);const st=el("div",x.stars?"★".repeat(x.stars)+"☆".repeat(5-x.stars)+" ("+x.reviews+")":"☆☆☆☆☆ New seller",d);st.className="stars";if(x.ok&&x.role!=="Buyer")el("span","✔ Verified",d).className="tick";el("p",x.who+", "+x.city,d);
+const a=el("a",x.tel,d);a.className="tel";a.href="tel:"+x.tel.replace(/[^+\d]/g,"");
+extra(d,x);if(mine.includes(x)){const r=el("button","Remove listing",d);r.className="link";r.onclick=()=>{mine.splice(mine.indexOf(x),1);keep();market()}}})}
+const keep=()=>{try{localStorage.setItem("krossa-wholesale",JSON.stringify(mine))}catch(e){}};
+for(const id of["q","fu"])$(id).oninput=()=>{shown=24;market()};$("more").onclick=()=>{shown+=24;market()};
+$("tf").onsubmit=async e=>{e.preventDefault();let img;try{const bm=await createImageBitmap($("pic").files[0]),c=document.createElement("canvas"),k=Math.min(1,500/bm.width);c.width=bm.width*k;c.height=bm.height*k;c.getContext("2d").drawImage(bm,0,0,c.width,c.height);img=c.toDataURL("image/jpeg",.7)}catch(x){$("msg").textContent="That picture could not be read. Choose a JPG or PNG.";$("msg").scrollIntoView();return}
+const v=Object.fromEntries(new FormData($("tf")));mine.unshift({...v,img,ok:false});keep();group=v.role;$("tf").reset();$("q").value=$("fu").value="";market();pick("trade");$("msg").textContent="Listing posted on this device.";$("msg").scrollIntoView()};
+const pk=pick;pick=p=>{pk(p);if(p==="trade")market()};
+list();pick("transport");
+</script><script>
+const svg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+I[k]+'"/></svg>';
+I.me="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0";
+/* one profile, used by every pillar */
+let me={};try{me=JSON.parse(localStorage.getItem("krossa-me")||"{}")}catch(e){}
+const F={name:["#name",'#tf [name=who]',"#dn","#mn"],tel:["#tel",'#lf [name=Phone]','#tf [name=tel]',"#dt","#mt"],email:["#me-email"]};
+const sec=document.createElement("section");sec.id="me";sec.hidden=true;
+sec.innerHTML='<form id="mf"><h2>My details</h2><p class="note">Register once. Ride, Send and Market all use it.</p><label>My name<input id="mn" required></label><label>My phone<input id="mt" type="tel" required pattern="[+0-9 ]{8,16}"></label><label>My email (not required)<input id="me-email" type="email" required autocomplete="email"></label><button class="go">Save</button></form>';
+$("trips").after(sec);
+const done=()=>me.name&&me.tel;let pending=null;
+/* name and phone are asked only at registration */
+for(const k of["name","tel"])for(const q of F[k].slice(0,-1)){const e=document.querySelector(q);e.required=false;const w=e.closest("label");if(w)w.hidden=true;else if(e.id[0]==="d"){e.hidden=true;document.querySelector('label[for="'+e.id+'"]').hidden=true}else e.parentElement.hidden=true}
+function fill(){for(const k in F)if(me[k])F[k].forEach(q=>{const e=document.querySelector(q);if(!e)return;if(e.options)[...e.options].forEach(o=>o.defaultSelected=o.value===me[k]);else e.defaultValue=me[k];e.value=me[k]})}
+document.addEventListener("submit",e=>{const f=e.target;
+if(f.id==="mf"){e.preventDefault();e.stopPropagation();me={name:$("mn").value.trim(),tel:$("mt").value.trim(),email:$("me-email").value.trim()};try{localStorage.setItem("krossa-me",JSON.stringify(me))}catch(x){}fill();
+if(pending){const [p,form]=pending;pending=null;pick(p);if(form.id==="tf")show("trade");if(form.id==="d")show("drive");form.requestSubmit()}else $("msg").textContent="Saved.";return}
+if(!done()){e.preventDefault();e.stopPropagation();pending=[pillar,f];document.querySelector("nav").hidden=true;$("info").className="tiles transport";show("me");$("msg").textContent="Register once to finish. You will not be asked again.";$("msg").scrollIntoView()}else fill()},true);
+/* bottom bar */
+tabs.me="Me";const bar=document.querySelector(".pillars");
+[["trips","bag","ORDERS"],["me","me","ME"]].forEach(([k,i,t])=>{const b=el("button","",bar);b.type="button";b.className="x";b.innerHTML='<span class="ic">'+svg(i)+'</span>'+t;b.onclick=()=>{for(const p in P)$("p-"+p).setAttribute("aria-pressed","false");$("info").className="tiles transport";document.querySelector("nav").hidden=true;show(k);scrollTo(0,0)}});
+const nb=el("button","",document.querySelector("nav"));nb.id="t-me";nb.hidden=true;
+[["p-transport","RIDE"],["p-logistics","SEND"],["p-trade","MARKET"]].forEach(([i,t])=>$(i).lastChild.textContent=t);
+/* picture menus, same order every time */
+[["book","car","Book ride"],["explore","map","Places"],["drive","people","Drive"],["logistics","box","Send goods"],["market","search","See goods"],["trade","tag","Post goods"]].forEach(([k,i,t])=>{tabs[k]=t;$("t-"+k).innerHTML=svg(i)+t});
+const pk2=pick;pick=p=>{document.querySelector("nav").hidden=false;pk2(p);$("t-me").hidden=true;scrollTo(0,0)};
+for(const p in P)$("p-"+p).onclick=()=>pick(p);
+/* a listing links straight to sending and riding */
+function extra(d,x){const g=el("div","",d);g.className="acts";const sample=!x.tel||x.who.startsWith("Example");let num=x.tel.replace(/[^+\d]/g,"");if(num[0]==="0"&&x.city.includes("Nigeria"))num="+234"+num.slice(1);const intl=num.replace(/\D/g,"");
+for(const [t,h] of[["📞 Call","tel:"+num],["💬 WhatsApp","https://wa.me/"+intl]]){const a=el("a",t,g);a.href=h;a.target="_blank";a.rel="noopener";if(sample)a.onclick=e=>{e.preventDefault();$("msg").textContent="This is an example listing, so its number is not real.";$("msg").scrollIntoView()}}
+const b=el("button","🚚 Send goods",g);b.type="button";b.onclick=()=>{pick("logistics");document.querySelector("#lf [name=Goods]").value=x.item};
+const r=el("button","🚗 Ride there",g);r.type="button";r.onclick=()=>{pick("transport");$("to").value=x.city;if($("from").value===x.city)$("from").selectedIndex=x.city===C[0]?1:0;$("to").dispatchEvent(new Event("input"))}}
+/* read the screen aloud */
+if(window.speechSynthesis){const b=document.createElement("button");b.type="button";b.className="say";b.textContent="🔊 Listen";document.querySelector("h1").prepend(b);
+b.onclick=()=>{speechSynthesis.cancel();const on=Object.keys(tabs).find(k=>!$(k).hidden);const t={book:"Choose where you are, and where you are going. Then press the orange button.",explore:"Choose a place to visit.",drive:"Drivers, enter your details here.",logistics:"Say what goods you want to send, how many, and how heavy. Then press the orange button.",market:"Look at the goods. Press call to talk to the trader.",trade:"Take a picture of your goods and post it for buyers.",trips:"These are your orders.",me:"Enter your name and phone once."}[on];speechSynthesis.speak(new SpeechSynthesisUtterance(t))}}
+fill();market();pick("transport");
+</script><script>
+/* post goods */
+let shots=[];const note=t=>{$("msg").textContent=t;$("msg").scrollIntoView()};
+for(const c in CATS){const l=el("label","",$("pc")),r=el("input","",l);r.type="radio";r.name="cat";r.value=c;r.required=true;el("span",CATS[c].split(" ")[0]+" "+c,l);
+r.onchange=()=>{$("gl").textContent="";goods.filter(g=>g.cat===c).forEach(g=>el("option",g.item,$("gl")))}}
+function prev(){const p=$("prev");p.textContent="";shots.forEach((u,n)=>{const b=el("button","",p);b.type="button";b.setAttribute("aria-label","Remove picture "+(n+1));el("img","",b).src=u;el("span","✕",b);b.onclick=()=>{shots.splice(n,1);prev()}})}
+$("pic").onchange=async()=>{for(const file of [...$("pic").files].slice(0,5-shots.length))try{const bm=await createImageBitmap(file),c=document.createElement("canvas"),k=Math.min(1,500/Math.max(bm.width,bm.height));c.width=bm.width*k;c.height=bm.height*k;c.getContext("2d").drawImage(bm,0,0,c.width,c.height);shots.push(c.toDataURL("image/jpeg",.65))}catch(x){note("That picture could not be read. Use a JPG or PNG.")}$("pic").value="";prev()};
+for(const b of document.querySelectorAll(".step button"))b.onclick=()=>{const i=b.parentElement.querySelector("input");i.value=Math.max(1,(+i.value||0)+ +b.dataset.n)};
+$("tf").onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData($("tf")));if(shots.length<3){note("Add at least 3 pictures of the goods. You have "+shots.length+".");return}
+mine.unshift({...v,info:v.cur+" "+(+v.price).toLocaleString("en")+" per unit"+(v.info?". "+v.info:""),pics:shots,img:shots[0],ok:false});
+let kept=true;try{localStorage.setItem("krossa-wholesale",JSON.stringify(mine))}catch(x){kept=false}
+group=v.role;shots=[];prev();$("tf").reset();fill();cat="";shown=24;$("q").value=$("fu").value="";pick("trade");note(kept?"Listing posted on this device.":"Posted for now, but this device has no room to keep it.")};
+</script><div id="deal" hidden><div class="sheet" role="dialog" aria-modal="true" aria-label="Price offer"></div></div>
+<script>
+/* negotiate: offer, then 60 seconds to accept or decline */
+let tick;
+const money=(c,n)=>c+" "+(+n).toLocaleString("en"),closeDeal=()=>{clearInterval(tick);$("deal").hidden=true};
+function negotiate(x){if(!done()){pick("trade");document.querySelector("nav").hidden=true;$("info").className="tiles transport";show("me");$("msg").textContent="Register once to finish. You will not be asked again.";return}const box=$("deal").firstChild;
+const start=()=>{clearInterval(tick);box.textContent="";el("h2",x.item,box);el("p","Listed price for one unit",box);el("div",money(x.cur,x.price),box).className="big";
+const a=el("label","Your offer for one unit",box),offer=el("input","",a);offer.type="number";offer.min=1;offer.value=x.price;
+const chips=el("div","",box);chips.className="quick";[5,10,15].forEach(n=>{const b=el("button",n+"% less",chips);b.type="button";b.onclick=()=>offer.value=Math.round(x.price*(1-n/100))});
+const q=el("label","Quantity",box),qty=el("input","",q);qty.type="number";qty.min=x.min;qty.value=x.min;
+const err=el("p","",box);err.setAttribute("role","alert");
+btn("Send offer","go",()=>{if(!(+offer.value>0)){err.textContent="Enter your offer price.";return}if(!(+qty.value>=+x.min)){err.textContent="The minimum order is "+x.min+".";return}wait(+offer.value,+qty.value)});btn("Close","link",closeDeal)};
+const btn=(t,c,fn,p=box)=>{const b=el("button",t,p);b.type="button";b.className=c;b.onclick=fn;return b};
+const result=(title,text)=>{clearInterval(tick);box.textContent="";el("h2",title,box);el("p",text,box);btn("Make another offer","go",start);btn("Close","link",closeDeal)};
+function wait(offer,qty){const end=Date.now()+180000;box.textContent="";el("h2","Offer sent",box);el("div",money(x.cur,offer),box).className="big";el("p",qty+" units. Total "+money(x.cur,offer*qty),box);
+const t=el("div","180",box);t.className="timer";const bar=el("progress","",box);bar.max=180;bar.value=180;
+const sel=el("div","",box);sel.className="seller";el("b","Seller’s screen (for testing)",sel);const g=el("div","",sel);g.className="quick two";
+btn("✓ Accept","yes",()=>{if(Date.now()>end)return;trips.unshift({kind:"Deal agreed",seller:x.who,amt:x.cur==="₦"?offer*qty:0,rows:[x.item+" from "+x.who,money(x.cur,offer)+" per unit x "+qty,"Total "+money(x.cur,offer*qty),"Phone: "+x.tel]});save();list();result("Offer accepted","The deal is saved in Orders.")},g);
+btn("✕ Decline","no",()=>result("Offer declined","Try a different price."),g);btn("Cancel offer","link",closeDeal);
+clearInterval(tick);tick=setInterval(()=>{const n=Math.max(0,Math.ceil((end-Date.now())/1000));t.textContent=n;bar.value=n;if(!n)result("Time is up","The seller did not answer within 3 minutes.")},250)}
+start();$("deal").hidden=false}
+const ex0=extra;extra=(d,x)=>{ex0(d,x);if(!x.price||mine.includes(x))return;const b=el("button","🤝 Make offer",d.querySelector(".acts"));b.type="button";b.className="offer";b.onclick=()=>negotiate(x)};
+market();
+</script><div id="hero"><button type="button" id="lang">Français</button><h2>One account. Three services.</h2><div class="who"></div></div>
+<script>
+const Q=s=>document.querySelector(s),H=(h,p)=>{p.insertAdjacentHTML("beforeend",h);return p.lastElementChild},opts=a=>a.map(x=>"<option>"+x+"</option>").join(""),store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+Q("h1").after($("hero"));
+[["🚗 Traveller","transport","book"],["🧑‍✈️ Driver","transport","drive"],["🚚 Sender","logistics","logistics"],["🏷️ Seller","trade","trade"],["🛒 Buyer","trade","market"],["🌾 Supplier","trade","trade"]].forEach(([t,p,k])=>{const b=el("button",t,Q(".who"));b.type="button";b.onclick=()=>{group=t.includes("Supplier")?"Supplier":"Seller";pick(p);show(k);if(k==="trade"){const r=Q('#tf [name=role][value="'+group+'"]');r.checked=true;sup()}$(k).scrollIntoView()}});
+/* ride: automatic price and trip milestones */
+const KM=[0,-130,-750,120,160,270,390,470,615,990,950],fare=H('<div class="quote"></div>',$("f")),trip=H('<div></div>',$("book"));$("f").querySelector(".go").before(fare);
+const km=()=>Math.round(Math.abs(KM[C.indexOf($("to").value)]-KM[C.indexOf($("from").value)])),price=()=>km()?5000+km()*150*+$("pax").value:0;
+const showFare=()=>fare.textContent=km()?"Estimated fare: "+money("₦",price())+" · about "+km()+" km":"Choose two different cities";
+["from","to","pax"].forEach(i=>$(i).addEventListener("input",showFare));$("swap").addEventListener("click",showFare);showFare();
+let ride;$("f").addEventListener("submit",()=>{if(!km())return;const a=KM[C.indexOf($("from").value)],z=KM[C.indexOf($("to").value)];
+const stops=C.map((c,i)=>[c.split(",")[0],KM[i]]).filter(s=>s[1]>=Math.min(a,z)&&s[1]<=Math.max(a,z)).sort((p,q)=>(p[1]-q[1])*Math.sign(z-a));
+clearInterval(ride);let n=0;const draw=()=>{trip.innerHTML='<div class="item"><h3>Live trip (demo) · '+money("₦",price())+'</h3>'+stops.map((s,i)=>"<p>"+(i<n?"✅ ":i===n?"🚗 ":"⚪ ")+s[0]+"</p>").join("")+"</div>"};
+setTimeout(()=>{show("book");draw();trip.scrollIntoView();ride=setInterval(()=>{if(++n>=stops.length-1)clearInterval(ride);draw()},3000)})});
+/* places */
+const T={"🇳🇬 Nigeria":["🌿 Nature|Lekki Conservation Centre, Lagos","🎨 Culture|Nike Art Gallery, Lagos","🎨 Culture|New Afrika Shrine, Ikeja","🏛️ History|National Museum, Lagos","🏛️ History|Badagry slave route","🏖️ Beach|Tarkwa Bay, Lagos"],"🇧🇯 Benin":["🏛️ History|Door of No Return, Ouidah","🎨 Culture|Python Temple, Ouidah","🌿 Nature|Ganvié stilt village","🛍️ Market|Dantokpa Market, Cotonou","🏛️ History|Royal Palaces of Abomey"],"🇹🇬 Togo":["🛍️ Market|Grand Marché, Lomé","🎨 Culture|Akodessawa market, Lomé","🏛️ History|Togoville","🏖️ Beach|Lomé beach","🌿 Nature|Kpalimé waterfalls"],"🇬🇭 Ghana":["🏛️ History|Cape Coast Castle","🏛️ History|Elmina Castle","🌿 Nature|Kakum canopy walk","🏛️ History|Kwame Nkrumah Memorial Park, Accra","🏖️ Beach|Labadi Beach, Accra"],"🇨🇮 Côte d’Ivoire":["🏛️ History|Grand-Bassam old town","🌿 Nature|Banco National Park, Abidjan","🎨 Culture|St Paul’s Cathedral, Abidjan","🎨 Culture|Museum of Civilisations, Abidjan","🏖️ Beach|Assinie beaches"]};
+$("explore").innerHTML="";$("explore").className="places";for(const [c,l] of Object.entries(T)){const d=H("<details><summary>"+c+" ("+l.length+")</summary><div class='grid'></div></details>",$("explore"));l.forEach(x=>{const [k,n]=x.split("|"),b=el("button",k+"\n"+n,d.lastChild);b.type="button";b.onclick=()=>{const to={"🇳🇬":0,"🇧🇯":3,"🇹🇬":5,"🇬🇭":7,"🇨🇮":9}[c.slice(0,4)];$("to").value=C[to];if(!to)$("from").selectedIndex=1;show("book");showFare()}})}
+/* driver inspection */
+const dg=Q("#d .go");H('<label>Car year<input name="year" type="number" min="1995" max="2027" required></label><label>Car model<input name="model" required></label><label>Car colour<input name="colour" required></label><label>Inspection date<input name="when" type="date" required></label>',$("d")).parentElement.append(dg);dg.textContent="Book inspection";
+$("d").onsubmit=e=>{e.preventDefault();const f=new FormData($("d"));trips.unshift({kind:"Inspection requested",rows:[f.get("year")+" "+f.get("model")+", "+f.get("colour"),f.get("when")]});save();list();e.target.reset();fill();$("msg").textContent="Inspection request saved."};
+/* send */
+const M={"Trade Fair Complex":["ASPAMDA","BBA Balogun","Machine parts","Tyre village","Kitchen and tools"],"Alaba International":["Electronics","Lighting","Building materials"],"Idumota, Eko":["Films and music","Wholesale goods","Pharmaceuticals"],"Odunade":["Plumbing materials"],"Ladipo":["Toyota parts","Honda parts","Used engines"],"Balogun Island":["Fabrics","Shoes and bags"],"Mile 12":["Foodstuff"]};
+$("lf").innerHTML='<h2>Send goods</h2><label>Service<select name="Service"><option>Delivery and dispatch</option><option>Book a truck</option></select></label><label>Pick-up market<select name="From">'+Object.entries(M).map(([m,s])=>'<optgroup label="'+m+'">'+opts([m+" (main)",...s.map(x=>m+" - "+x)])+"</optgroup>").join("")+'</select></label><label>Contact number at pick-up (optional)<input name="Contact" type="tel"></label><label>Deliver to<select name="To"></select></label><label>Goods<input name="Goods" required></label><label>Goods value (₦)<input name="v" type="number" min="1" required></label><label>Weight (kg)<input name="w" type="number" min="1" required></label><label>Quantity<input name="n" type="number" min="1" required></label><fieldset><legend>Size per item (ft)</legend><div class="three">'+["Length","Width","Height"].map(x=>'<label>'+x+' (ft)<input name="'+x+'" type="number" min="0.1" step="any" required></label>').join("")+'</div></fieldset><button class="go">Get price</button>';
+C.forEach(c=>Q("#lf [name=To]").add(new Option(c)));Q("#lf [name=To]").value=C[5];
+const box=H('<div></div>',$("logistics")),STEPS=["Paid","Picked up","On the road","At destination","Delivered"];
+let ships=store("krossa-ships")||[];const track=()=>{box.innerHTML="";ships.forEach(ship=>{const d=H('<div class="item"><h3>Shipment '+ship.ref+'</h3><p>'+ship.route+'</p>'+STEPS.map((x,i)=>"<p>"+(i<=ship.i?"✅ ":"⚪ ")+x+"</p>").join("")+(ship.i<4?'<button type="button" class="go">'+(ship.i<3?"Next update (demo)":"Confirm delivery")+"</button>":"")+"</div>",box),b=d.querySelector("button");if(b)b.onclick=()=>{ship.i++;store("krossa-ships",ships);track()}})};track();
+$("lf").onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData($("lf"))),abroad=!f.To.includes("Nigeria"),rows=[["Operating cost",f.Service==="Book a truck"?250000:15000],["Weight and quantity",f.w*100+f.n*500],["Goods value cover (1%)",f.v*.01],["Parcel size",f.Length*f.Width*f.Height*f.n*100],["Border clearance",abroad?35000+f.v*.02:0]].map(([a,b])=>[a,Math.round(b)]),total=rows.reduce((a,r)=>a+r[1],0);
+box.innerHTML='<div class="item"><h3>Your quotation (sample rates)</h3>'+rows.map(r=>"<p>"+r[0]+": "+money("₦",r[1])+"</p>").join("")+"<h3>Total "+money("₦",total)+'</h3><button type="button" class="go">Approve and pay from wallet</button><p>Test only. No money moves.</p></div>';box.scrollIntoView();
+box.querySelector("button").onclick=()=>{if(!wpay(total,"Shipment"))return;const ship={ref:"KRS-"+Date.now().toString().slice(-7),route:f.From+" → "+f.To,i:0};ships.unshift(ship);store("krossa-ships",ships);trips.unshift({kind:"Shipment "+ship.ref,rows:[ship.route,"Total "+money("₦",total),"Paid from wallet"]});save();list();track()}};
+/* suppliers: export offer */
+["Tonnes","Trucks"].forEach(u=>H('<label class="su"><input type="radio" name="unit" value="'+u+'"><span>'+u+'</span></label>',Q("#tf [name=unit]").closest(".chips")));
+const xp=H('<fieldset><legend>Export offer</legend><input name="grade" placeholder="Grade and moisture %" aria-label="Grade and moisture"><input name="origin" placeholder="State of origin" aria-label="State of origin"><select name="pack" aria-label="Packaging">'+opts(["Bagged","Loose in truck","Container"])+'</select></fieldset>',$("tf"));Q("#tf .go").before(xp);
+function sup(){const s=Q("#tf [name=role]:checked").value==="Supplier";xp.hidden=!s;document.querySelectorAll("#tf .su").forEach(e=>e.hidden=!s)}$("tf").addEventListener("change",sup);$("tf").addEventListener("reset",()=>setTimeout(sup));sup();
+const AG=["Cassava chips","Soybeans","Cashew nuts","Sesame seeds"];ex.filter(x=>x.role==="Supplier").forEach((x,i)=>{x.item=AG[i%4];x.cat="Food & farming";x.unit=i%2?"Trucks":"Tonnes";x.price=(x.cur==="₦"?400000:x.cur==="CFA"?150000:4000)*(x.unit==="Trucks"?30:1);x.info=money(x.cur,x.price)+" per "+x.unit.slice(0,-1).toLowerCase();x.img=pic("🌾",x.item);x.pics=[1,2,3].map(v=>pic("🌾",x.item,v))});["Tonnes","Trucks"].forEach(u=>$("fu").add(new Option(u)));
+/* French */
+const FR={"One account. Three services.":"Un compte. Trois services.","Book. Move. Trade.":"Réserver. Expédier. Commercer.","RIDE":"TRAJET","SEND":"ENVOI","MARKET":"MARCHÉ","ORDERS":"COMMANDES","ME":"MOI","Book ride":"Réserver","Places":"Lieux","Drive":"Conduire","Send goods":"Envoyer","See goods":"Voir","Post goods":"Publier","Sellers":"Vendeurs","Buyers":"Acheteurs","Suppliers":"Fournisseurs","🚗 Traveller":"🚗 Voyageur","🧑‍✈️ Driver":"🧑‍✈️ Chauffeur","🚚 Sender":"🚚 Expéditeur","🏷️ Seller":"🏷️ Vendeur","🛒 Buyer":"🛒 Acheteur","🌾 Supplier":"🌾 Fournisseur","Pick-up city":"Ville de départ","Destination":"Destination","Travel date":"Date du voyage","Passengers":"Passagers","Save ride request":"Réserver le trajet","Service":"Service","Delivery and dispatch":"Livraison et expédition","Book a truck":"Réserver un camion","Pick-up market":"Marché d’enlèvement","Contact number at pick-up (optional)":"Contact à l’enlèvement (facultatif)","Deliver to":"Livrer à","Goods":"Marchandises","Goods value (₦)":"Valeur (₦)","Weight (kg)":"Poids (kg)","Quantity":"Quantité","Size per item (ft)":"Taille par article (pieds)","Get price":"Voir le prix","Car year":"Année","Car model":"Modèle","Car colour":"Couleur","Inspection date":"Date d’inspection","Book inspection":"Réserver l’inspection","🤝 Make offer":"🤝 Faire une offre","Send offer":"Envoyer l’offre","Show more":"Voir plus","Register once to finish. You will not be asked again.":"Inscrivez-vous une seule fois pour terminer."};
+var lg="",local=s=>s;const O=new WeakMap();let fr=store("krossa-fr");
+const D={};`Book a ride=Réserver un trajet
+Swap cities=Inverser les villes
+Kind of ride=Type de trajet
+Cross-country ride=Trajet international
+Tour or travel experience=Visite ou excursion
+Visitor transfer=Transfert visiteur
+Your name=Votre nom
+Phone number=Numéro de téléphone
+Choose two different cities=Choisissez deux villes différentes
+Drive or partner with Krossa=Conduisez ou devenez partenaire Krossa
+Name or company=Nom ou société
+City=Ville
+Vehicle=Véhicule
+Car=Voiture
+Minibus=Minibus
+Bus=Bus
+SUV=SUV
+Fleet of vehicles=Flotte de véhicules
+My details=Mes informations
+Register once. Ride, Send and Market all use it.=Une seule inscription pour Trajet, Envoi et Marché.
+My name=Mon nom
+My phone=Mon téléphone
+My email=Mon e-mail
+Save=Enregistrer
+Saved.=Enregistré.
+Wholesale only: bulk, cartons and dozens for West African buyers.=Vente en gros uniquement : vrac, cartons et douzaines pour les acheteurs d’Afrique de l’Ouest.
+Search goods or cities=Chercher un produit ou une ville
+Sold in=Vendu en
+Any unit=Toute unité
+Bulk=Vrac
+🚛 Bulk=🚛 Vrac
+Cartons=Cartons
+📦 Cartons=📦 Cartons
+Dozens=Douzaines
+🥚 Dozens=🥚 Douzaines
+Tonnes=Tonnes
+Trucks=Camions
+🏷️ Seller=🏷️ Vendeur
+📦 Supplier=📦 Fournisseur
+🛒 Buyer=🛒 Acheteur
+Seller=Vendeur
+Buyer=Acheteur
+Supplier=Fournisseur
+I am a=Je suis
+1. Add pictures (at least 3, up to 5)=1. Ajoutez des photos (3 à 5)
+📷 Tap to add pictures=📷 Touchez pour ajouter des photos
+2. Choose a category=2. Choisissez une catégorie
+3. Goods=3. Produit
+Name of goods=Nom du produit
+4. Sold in=4. Vendu en
+Minimum order=Commande minimum
+Price for one unit=Prix d’une unité
+More details (not required)=Détails (facultatif)
+Business type=Type d’activité
+Trader=Commerçant
+Company=Société
+Broker=Courtier
+Dealer=Négociant
+Post now=Publier
+Export offer=Offre d’exportation
+Grade and moisture %=Qualité et humidité %
+State of origin=État d’origine
+Grade and moisture=Qualité et humidité
+Packaging=Emballage
+Bagged=En sacs
+Loose in truck=En vrac dans le camion
+Container=Conteneur
+✓ Verified=✓ Vérifié
+📞 Call=📞 Appeler
+💬 WhatsApp=💬 WhatsApp
+🚚 Send goods=🚚 Envoyer
+🚗 Ride there=🚗 Y aller
+Remove listing=Supprimer l’annonce
+Remove request=Supprimer
+Request removed.=Demande supprimée.
+No listings match. Change the search or unit, or post your own.=Aucune annonce. Modifiez la recherche ou publiez la vôtre.
+No orders yet. Tap Ride, Send or Market below to start.=Rien pour l’instant. Choisissez un service pour faire une demande.
+Listed price for one unit=Prix affiché par unité
+Your offer for one unit=Votre offre par unité
+Enter your offer price.=Saisissez votre prix.
+Close=Fermer
+Offer sent=Offre envoyée
+Seller’s screen (for testing)=Écran du vendeur (test)
+✓ Accept=✓ Accepter
+✕ Decline=✕ Refuser
+Cancel offer=Annuler l’offre
+Offer accepted=Offre acceptée
+The deal is saved in Orders.=L’accord est enregistré dans Commandes.
+Offer declined=Offre refusée
+Try a different price.=Essayez un autre prix.
+Time is up=Temps écoulé
+The seller did not answer within 3 minutes.=Le vendeur n’a pas répondu en 3 minutes.
+Make another offer=Faire une autre offre
+Deal agreed=Accord conclu
+Shipment=Expédition
+Test payment=Paiement test
+Inspection requested=Inspection demandée
+Inspection request saved.=Demande d’inspection enregistrée.
+Ride request saved.=Trajet enregistré.
+Choose a destination different from your pick-up city.=Choisissez une destination différente du départ.
+Listing posted on this device.=Annonce publiée sur cet appareil.
+Posted for now, but this device has no room to keep it.=Publiée pour l’instant, mais l’appareil n’a pas assez de place.
+That picture could not be read. Use a JPG or PNG.=Photo illisible. Utilisez JPG ou PNG.
+This is an example listing, so its number is not real.=Annonce d’exemple : le numéro n’est pas réel.
+Demo version: requests and applications stay on this device and are not yet sent to Krossa.=Version de démonstration : les demandes restent sur cet appareil et ne sont pas envoyées à Krossa.
+Your quotation (sample rates)=Votre devis (tarifs d’exemple)
+Approve and pay (test)=Approuver et payer (test)
+Test only. No money moves.=Test seulement. Aucun argent n’est débité.
+Paid=Payé
+Picked up=Enlevé
+On the road=En route
+At destination=Arrivé à destination
+Delivered=Livré
+Next update (demo)=Étape suivante (démo)
+Confirm delivery=Confirmer la livraison
+🔊 Listen=🔊 Écouter`.split("\n").forEach(l=>{const [a,b]=l.split("=");D[a]=b});
+Object.assign(D,{"Length (ft)":"Longueur (pieds)","Width (ft)":"Largeur (pieds)","Height (ft)":"Hauteur (pieds)"});
+Object.assign(D,{"Parcel size":"Taille du colis"});
+`Cross-country rides=Trajets internationaux|Tours & travel=Circuits et voyages|Destinations=Destinations|Visitor transfers=Transferts visiteurs|Driver partners=Chauffeurs partenaires|Fleet partners=Flottes partenaires|Cargo & freight=Fret et cargaison|Cross-border=Transfrontalier|Tracking=Suivi|Dispatch & delivery=Expédition et livraison|Business cargo=Fret d’entreprise|Carrier partners=Transporteurs partenaires|My requests=Mes demandes|Name=Nom|Phone=Téléphone|History=Histoire|Beach=Plage|Market=Marché|Lekki Conservation Centre, Lagos=Centre de conservation de Lekki, Lagos|Nike Art Gallery, Lagos=Galerie d’art Nike, Lagos|National Museum, Lagos=Musée national, Lagos|Badagry slave route=Route des esclaves de Badagry|Door of No Return, Ouidah=Porte du Non-Retour, Ouidah|Python Temple, Ouidah=Temple des Pythons, Ouidah|Ganvié stilt village=Village lacustre de Ganvié|Dantokpa Market, Cotonou=Marché Dantokpa, Cotonou|Royal Palaces of Abomey=Palais royaux d’Abomey|Grand Marché, Lomé=Grand Marché, Lomé|Akodessawa market, Lomé=Marché d’Akodessawa, Lomé|Lomé beach=Plage de Lomé|Kpalimé waterfalls=Cascades de Kpalimé|Cape Coast Castle=Château de Cape Coast|Elmina Castle=Château d’Elmina|Kakum canopy walk=Passerelle de Kakum|Kwame Nkrumah Memorial Park, Accra=Mémorial Kwame Nkrumah, Accra|Labadi Beach, Accra=Plage de Labadi, Accra|Grand-Bassam old town=Vieille ville de Grand-Bassam|Banco National Park, Abidjan=Parc national du Banco, Abidjan|St Paul’s Cathedral, Abidjan=Cathédrale Saint-Paul, Abidjan|Museum of Civilisations, Abidjan=Musée des Civilisations, Abidjan|Assinie beaches=Plages d’Assinie`.split("|").forEach(l=>{const [a,b]=l.split("=");D[a]=b});
+`Ride=Trajet|Send=Envoi|Buy or Sell=Acheter ou vendre|Next ➡=Suivant ➡|⬅ Back=⬅ Retour|Food=Vivres|Spare parts=Pièces détachées|Clothes=Vêtements|Building items=Matériaux|Small=Petit|Medium=Moyen|Large=Grand|Exact size in feet=Taille exacte en pieds|📍 Use my location=📍 Utiliser ma position|✅ Location added=✅ Position ajoutée|Finding you…=Recherche…|Location is not available. Type a landmark.=Position indisponible. Écrivez un repère.|Nearest landmark=Repère le plus proche|Goods value in ₦ (not required)=Valeur en ₦ (facultatif)|My email (not required)=Mon e-mail (facultatif)|What are you sending?=Qu’envoyez-vous ?|How many, and how heavy?=Combien, et quel poids ?|How big is each one?=Quelle taille ?|Where do we pick up?=Où venir chercher ?|Where is it going?=Où livrer ?|Show us your goods=Montrez vos produits|What is it?=Qu’est-ce que c’est ?|How much?=Quel prix ?|Where are you?=Où êtes-vous ?|Where are you going?=Où allez-vous ?|When, and how many people?=Quand, et combien de personnes ?|Agents=Agents|Become a Krossa agent=Devenez agent Krossa|Receive goods at your market shop, so our driver collects many parcels in one visit.=Recevez les colis à votre boutique : notre chauffeur les collecte en un seul passage.|Market=Marché|Shop number or landmark=Boutique ou repère|Opening hours=Horaires|Morning to evening=Du matin au soir|Morning only=Matin seulement|Afternoon only=Après-midi seulement|Register as agent=S’inscrire comme agent|Agent application=Demande d’agent|Agent application saved.=Demande d’agent enregistrée.|✔ Verified=✔ Vérifié|Your rating=Votre note|Rate this seller=Notez ce vendeur`.split("|").forEach(l=>{const [a,b]=l.split("=");D[a]=b});
+/* category and goods names */
+`Food & farming=Alimentation et agriculture|Vehicles & parts=Véhicules et pièces|Phones & tablets=Téléphones et tablettes|Electronics=Électronique|Home & furniture=Maison et meubles|Fashion=Mode|Beauty & care=Beauté et soins|Building & repair=Bâtiment et réparation|Commercial equipment=Matériel commercial|Babies & kids=Bébés et enfants|Animals & feed=Animaux et aliments|Drinks & groceries=Boissons et épicerie|Office & school=Bureau et école|Services=Services|All=Tout|Cassava chips=Cossettes de manioc|Soybeans=Soja|Cashew nuts=Noix de cajou|Sesame seeds=Graines de sésame|Rice=Riz|Palm oil=Huile de palme|Tyres=Pneus|Motor spare parts=Pièces détachées|Car batteries=Batteries auto|Motorcycles=Motos|Engine oil=Huile moteur|Smartphones=Smartphones|Chargers=Chargeurs|Earphones=Écouteurs|Power banks=Batteries externes|Tablets=Tablettes|Televisions=Téléviseurs|Speakers=Haut-parleurs|LED bulbs=Ampoules LED|Fans=Ventilateurs|Generators=Groupes électrogènes|Plastic chairs=Chaises en plastique|Mattresses=Matelas|Cooking pots=Marmites|Buckets=Seaux|Sofas=Canapés|Fabrics=Tissus|Shoes=Chaussures|Bags=Sacs|T-shirts=T-shirts|Watches=Montres|Body lotion=Lotion corporelle|Soap=Savon|Hair extensions=Extensions capillaires|Perfume=Parfum|Toothpaste=Dentifrice|Cement=Ciment|Iron rods=Fers à béton|Paint=Peinture|Pipes=Tuyaux|Hand tools=Outils|Sewing machines=Machines à coudre|Freezers=Congélateurs|Weighing scales=Balances|Farm machines=Machines agricoles|Shop trolleys=Chariots|Feeding bottles=Biberons|Toys=Jouets|Diapers=Couches|School bags=Cartables|Kids bicycles=Vélos enfants|Poultry=Volaille|Animal feed=Aliments pour bétail|Fish=Poisson|Eggs=Œufs|Goats=Chèvres|Soft drinks=Sodas|Juice=Jus|Spaghetti=Spaghettis|Tomato paste=Concentré de tomate|Salt=Sel|Exercise books=Cahiers|Pens=Stylos|Printing paper=Papier|Printers=Imprimantes|Calculators=Calculatrices|Packaging=Emballage|Warehousing=Entreposage|Repairs=Réparations|Printing=Impression|Cleaning=Nettoyage`.split("|").forEach(l=>{const [a,b]=l.split("=");D[a]=D[a]||b});
+/* sentences containing names or numbers */
+const R=[[/Films and music$/,"Films et musique"],[/Kitchen and tools$/,"Cuisine et outils"],[/Wholesale goods$/,"Marchandises en gros"],[/Shoes and bags$/,"Chaussures et sacs"],[/Machine parts$/,"Pièces de machines"],[/Tyre village$/,"Village des pneus"],[/Used engines$/,"Moteurs d’occasion"],[/Building materials$/,"Matériaux de construction"],[/Plumbing materials$/,"Plomberie"],[/Lighting$/,"Éclairage"],[/Foodstuff$/,"Vivres"],[/Electronics$/,"Électronique"],[/ parts$/," pièces"],[/ \(main\)$/," (principal)"],[/^Estimated fare: (.*) · about (.*)$/,"Tarif estimé : $1 · environ $2"],[/^Live trip \(demo\)/,"Trajet en direct (démo)"],[/^Minimum order: (\d+)/,"Commande minimum : $1"],[/bulk units$/,"unités en vrac"],[/ cartons$/," cartons"],[/ dozens$/," douzaines"],[/ tonnes$/," tonnes"],[/ trucks$/," camions"],[/per unit/,"par unité"],[/per tonne/,"par tonne"],[/per truck/,"par camion"],[/^The minimum order is/,"La commande minimum est"],[/^(\d+) units\. Total/,"$1 unités. Total"],[/^Add at least 3 pictures of the goods\. You have (\d+)\./,"Ajoutez au moins 3 photos. Vous en avez $1."],[/^([\d,]+) listings$/,"$1 annonces"],[/^(\d+)% less$/,"$1 % de moins"],[/^Message to /,"Message à "],[/^Shipment /,"Expédition "],[/^Parcel size/,"Taille du colis :"],[/^Operating cost/,"Frais d’exploitation :"],[/^Weight and quantity/,"Poids et quantité :"],[/^Goods value cover \(1%\)/,"Assurance valeur (1 %) :"],[/^Border clearance/,"Dédouanement :"],[/^Phone: /,"Téléphone : "],[/^Example (seller|buyer|supplier)/,(m,x)=>"Exemple "+{seller:"vendeur",buyer:"acheteur",supplier:"fournisseur"}[x]],[/, (Seller|Buyer|Supplier)\b/,(m,x)=>", "+D[x]],[/Benin\b/g,"Bénin"],[/, passengers: /,", passagers : "]];
+const one=t=>{const k=t.trim();if(!k)return t;if(D[k])return t.replace(k,D[k]);
+const m=k.match(/^(\S+) (.+?)( \(\d+\))?$/);if(m&&/[^\w(]/.test(m[1][0])&&D[m[2]])return m[1]+" "+D[m[2]]+(m[3]||"");
+let out=R.reduce((s,[a,b])=>s.replace(a,b),k);if(out===k&&k.includes("\n"))out=k.split("\n").map(one).join("\n");
+const kind=out.match(/^(.*?)( x | from )(.*)$/);if(kind&&D[kind[1]])out=D[kind[1]]+(kind[2]===" from "?" de ":" x ")+kind[3];return t.replace(k,out)};
+const tr=()=>{
+for(const o of document.querySelectorAll("option"))if(!o.hasAttribute("value"))o.setAttribute("value",o.textContent);
+const w=document.createTreeWalker(document.body,4);let n;while(n=w.nextNode()){if(n.parentElement.closest("script,style,#lang,#lg"))continue;let o=O.get(n);if(!o||![o[0],o[1],o[2]].includes(n.data)){o=[n.data,FR[n.data.trim()]?n.data.replace(n.data.trim(),FR[n.data.trim()]):one(n.data)];O.set(n,o)}o[2]=local(o[0]);const v=fr?o[1]:o[2];if(n.data!==v)n.data=v}
+for(const e of document.querySelectorAll("[placeholder],[aria-label],[alt]"))for(const a of["placeholder","aria-label","alt"]){const v=e.getAttribute(a);if(v===null)continue;e.en=e.en||{};if(!(a in e.en))e.en[a]=v;const x=lg?local(e.en[a]):fr?({"e.g. 50 bags":"ex. 50 sacs",Less:"Moins",More:"Plus","Price":"Prix",Currency:"Devise"}[e.en[a]]||FR[e.en[a]]||one(e.en[a])):e.en[a];if(v!==x)e.setAttribute(a,x)}
+const lt=fr?"English":"Français";if($("lang").textContent!==lt)$("lang").textContent=lt;document.documentElement.lang=fr?"fr":"en"};
+$("lang").onclick=()=>{fr=!fr;store("krossa-fr",fr);tr()};
+const say=Q(".say");if(say){const en=say.onclick;say.onclick=()=>{if(!fr)return en();const on=Object.keys(tabs).find(k=>!$(k).hidden),u=new SpeechSynthesisUtterance({book:"Choisissez le départ et la destination, puis appuyez sur le bouton orange.",explore:"Choisissez un lieu à visiter.",drive:"Chauffeurs, saisissez votre véhicule ici.",logistics:"Décrivez les marchandises à envoyer, puis demandez le prix.",market:"Regardez les produits. Faites une offre ou appelez le commerçant.",trade:"Ajoutez trois photos de vos produits et publiez.",trips:"Voici vos commandes.",me:"Saisissez une fois votre nom, téléphone et e-mail."}[on]);u.lang="fr-FR";speechSynthesis.cancel();speechSynthesis.speak(u)}}
+new MutationObserver(tr).observe(document.body,{subtree:true,childList:true,characterData:true});market();tr();
+
+</script>
+<style>#hero{margin-bottom:14px}#lang{float:right;border:2px solid var(--or);background:var(--card);color:var(--ink);border-radius:30px;padding:6px 14px}.who,.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.who button,.grid button{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:14px 4px;white-space:pre-line}.grid{grid-template-columns:repeat(2,1fr);margin:8px 0}summary{background:#001658;color:#fff;border-radius:12px;padding:14px;margin-top:8px;font-weight:900}#explore:not([hidden]){display:block}.quote{grid-column:1/-1;background:#001658;color:#fff;border-radius:12px;padding:14px;margin-top:14px;font-weight:900}#tf .su[hidden]{display:none}.item .go{margin-top:8px}</style>
+<script>
+/* warm voice: prefer African female voices installed on the device */
+if(window.speechSynthesis&&Q(".say")){const S=speechSynthesis;let on=false;
+const best=()=>{const l=lg||(fr?"fr":"en");const score=v=>(/Ezinne|Asilia|Leah|Imani/i.test(v.name)?100:0)+(/-(NG|GH|KE|ZA|TZ|CI|SN|CM|BJ|TG)$/i.test(v.lang.replace("_","-"))?50:0)+(/natural|neural|enhanced|premium/i.test(v.name)?20:0)+(/female|Denise|Vivienne|Amelie|Audrey|Samantha|Tessa/i.test(v.name)?10:0)-(/\bmale\b|Abeo|Chilemba|Luke|Elimu/i.test(v.name)?80:0);
+return S.getVoices().filter(v=>v.lang.toLowerCase().startsWith(l)).sort((a,b)=>score(b)-score(a))[0]};
+const talk=(t,add)=>{t=t.replace(/\p{Extended_Pictographic}|[✓✕→⚪]/gu," ").trim();if(!t)return;if(!add)S.cancel();const u=new SpeechSynthesisUtterance(t),v=best();if(lg&&!v)return;if(v)u.voice=v;u.lang=v?v.lang:fr?"fr-FR":"en-NG";u.rate=.9;u.pitch=1.05;S.speak(u)};
+const seen=e=>e&&e.getClientRects().length;
+const screen=()=>{const root=seen($("deal"))?[$("deal")]:[$("home"),Q(".pillars"),Q("nav"),$("info"),$("msg"),...Object.keys(tabs).map($)];
+const out=[];for(const r of root){if(!seen(r))continue;r.querySelectorAll("h2,h3,legend,label,button,summary,p,b,a").forEach(e=>{if(!seen(e)||e.closest("#list"))return;const t=(e.tagName==="LABEL"?e.childNodes[0]?.textContent:e.innerText)||"";if(t.trim())out.push(t.trim())});if(r.id==="msg")out.push(r.innerText)}
+const card=Q("#list .card");if(seen(card))out.push(...card.innerText.split("\n").slice(0,8));return[...new Set(out.map(t=>t.replace(/\p{Extended_Pictographic}|[\u200d\ufe0f✓✕→⚪]/gu," ").replace(/\s+/g," ").trim()).filter(Boolean))].slice(0,45)};
+const b=Q(".say");b.onclick=()=>{on=true;S.cancel();screen().forEach(t=>talk(t,true))};
+document.addEventListener("click",e=>{const t=e.target.closest("button,summary,a,.chips label");if(on&&t&&t!==b&&t.id!=="lang")talk(t.innerText||t.getAttribute("aria-label")||"")},true);
+document.addEventListener("focusin",e=>{const l=e.target.closest("label");if(on&&l)talk(l.childNodes[0].textContent)});
+let last="";new MutationObserver(()=>{if(!on)return;const m=seen($("deal"))?($("deal").querySelector("h2")?.innerText||""):$("msg").innerText;if(m&&m!==last)setTimeout(()=>talk(m,true));last=m}).observe(document.body,{subtree:true,childList:true,characterData:true});
+$("lang").addEventListener("click",()=>S.cancel())}
+</script>
+<footer id="legal"></footer><script>
+const LG=[["Terms (draft)","Conditions (brouillon)","Krossa arranges rides, deliveries and trade contacts. Users must give true details and trade only lawful goods.","Krossa organise des trajets, des livraisons et des contacts commerciaux. Les informations doivent être exactes et les marchandises légales."],["Privacy (draft)","Confidentialité (brouillon)","We collect name, phone, email and order details to provide the service. You may ask us to correct or delete them.","Nous recueillons le nom, le téléphone, l’e-mail et les commandes pour fournir le service. Vous pouvez demander leur correction ou suppression."],["Refunds and disputes (draft)","Remboursements et litiges (brouillon)","Report a problem within 48 hours of delivery. Payment is reviewed before release or refund.","Signalez un problème dans les 48 heures après la livraison. Le paiement est examiné avant versement ou remboursement."]];
+const foot=()=>{const L=$("legal"),k=fr?1:0;L.innerHTML=LG.map(x=>"<details><summary>"+x[k]+"</summary><p>"+x[k+2]+"</p></details>").join("")+'<details><summary>'+(fr?"Avis":"Feedback")+'</summary><textarea aria-label="Feedback"></textarea><button type="button" class="go">'+(fr?"Enregistrer":"Save")+'</button><p role="status"></p></details>';L.querySelector("button").onclick=()=>{const t=L.querySelector("textarea");if(!t.value.trim())return;store("krossa-feedback",[...(store("krossa-feedback")||[]),t.value]);t.value="";L.querySelector("[role=status]").textContent=fr?"Enregistré sur cet appareil.":"Saved on this device."}};
+foot();$("lang").addEventListener("click",foot);
+</script><style>#legal{max-width:1000px;margin:auto;padding:0 16px 130px}main{padding-bottom:16px!important}</style><script>
+/* simple home */
+const home=H('<div id="home"><button type="button">🚗<b>Ride</b></button><button type="button">🚚<b>Send</b></button><button type="button">🛒<b>Buy or Sell</b></button></div>',$("hero"));
+[...home.children].forEach((b,i)=>b.onclick=()=>$(["p-transport","p-logistics","p-trade"][i]).click());
+Q(".pillars").addEventListener("click",()=>document.body.classList.remove("home"),true);Q(".logo").onclick=()=>{document.body.classList.add("home");scrollTo(0,0)};
+/* one question per screen */
+function wizard(f,steps){const box=steps.map(([q,els])=>{const d=document.createElement("div");d.className="stp";H('<div class="ask"><h3>'+q+'</h3></div>',d);els.filter(Boolean).forEach(e=>d.append(e));return d});
+const go=f.querySelector(".go");f.append(...box);const nav=H('<div class="nx"><button type="button">⬅ Back</button><button type="button">Next ➡</button></div>',f);f.append(go);let n=0;
+const show_=k=>{n=k;box.forEach((d,i)=>d.hidden=i!==n);nav.firstChild.hidden=!n;nav.lastChild.hidden=go.hidden===false&&false||n===box.length-1;go.hidden=n!==box.length-1};
+nav.firstChild.onclick=()=>show_(n-1);nav.lastChild.onclick=()=>{if([...box[n].querySelectorAll("input,select,textarea")].every(e=>e.reportValidity()))show_(n+1)};f.addEventListener("reset",()=>show_(0));show_(0)}
+const lab=(f,n)=>Q(f+" [name="+n+"]").closest("label");
+/* send: picture choices, sizes, location */
+const picks=(items,fn)=>{const d=document.createElement("div");d.className="picks";items.forEach(([i,t])=>{const b=H('<button type="button">'+i+'<b>'+t+'</b></button>',d);b.onclick=()=>{[...d.children].forEach(c=>c.setAttribute("aria-pressed",c===b));fn(t)}});return d};
+const what=picks([["🌾","Food"],["📦","Cartons"],["🔩","Spare parts"],["👗","Clothes"],["📺","Electronics"],["🧱","Building items"]],t=>Q("#lf [name=Goods]").value=t);
+const size=picks([["▫️","Small"],["◻️","Medium"],["⬜","Large"]],t=>{const v={Small:[1,1,1],Medium:[2,2,2],Large:[4,3,3]}[t];["Length","Width","Height"].forEach((k,i)=>Q("#lf [name="+k+"]").value=v[i])});
+const exact=document.createElement("details");exact.innerHTML="<summary>Exact size in feet</summary>";exact.append(Q("#lf fieldset"));
+const loc=document.createElement("div");loc.innerHTML='<button type="button" class="big-b">📍 Use my location</button><p role="status"></p><label>Nearest landmark<input name="Landmark"></label><input type="hidden" name="GPS">';
+loc.firstChild.onclick=()=>{const p=loc.querySelector("p"),no=()=>p.textContent="Location is not available. Type a landmark.";if(!navigator.geolocation)return no();p.textContent="Finding you…";navigator.geolocation.getCurrentPosition(g=>{loc.querySelector("[name=GPS]").value=g.coords.latitude.toFixed(5)+","+g.coords.longitude.toFixed(5);p.textContent="✅ Location added"},no,{timeout:10000})};
+const v=Q("#lf [name=v]");v.required=false;v.min=0;lab("#lf","v").firstChild.textContent="Goods value in ₦ (not required)";
+wizard($("lf"),[["What are you sending?",[what,lab("#lf","Goods")]],["How many, and how heavy?",[lab("#lf","n"),lab("#lf","w")]],["How big is each one?",[size,exact]],["Where do we pick up?",[loc,lab("#lf","From"),lab("#lf","Contact")]],["Where is it going?",[lab("#lf","To"),lab("#lf","Service"),lab("#lf","v")]]]);
+$("lf").addEventListener("submit",()=>{const g=Q("#lf [name=GPS]").value,l=Q("#lf [name=Landmark]").value;if(g||l)store("krossa-pickup",{g,l})});
+const fs=[...$("tf").children].filter(e=>e.tagName==="FIELDSET"),by=t=>fs.find(e=>e.querySelector("legend").textContent.includes(t));
+wizard($("tf"),[["Show us your goods",[by("I am a"),by("pictures")]],["What is it?",[by("category"),by("Goods")]],["How much?",[by("Sold in"),by("Minimum"),by("Price"),by("Export")]],["Where are you?",[by("City"),by("More details")]]]);
+wizard($("f"),[["Where are you going?",[$("f").querySelector(".road")]],["When, and how many people?",[$("type").previousElementSibling,$("type"),$("date").closest(".two"),fare]]]);
+/* Krossa agents */
+const ag=document.createElement("section");ag.id="agent";ag.hidden=true;ag.innerHTML='<form id="ag"><h2>Become a Krossa agent</h2><p class="note">Receive goods at your market shop, so our driver collects many parcels in one visit.</p><label>Market<select name="market">'+Object.keys(M).map(m=>"<option>"+m+"</option>").join("")+'</select></label><label>Shop number or landmark<input name="shop" required></label><label>Opening hours<select name="hours"><option>Morning to evening</option><option>Morning only</option><option>Afternoon only</option></select></label><button class="go">Register as agent</button></form>';$("logistics").after(ag);
+tabs.agent="Agents";P.logistics.t.push("agent");const at=el("button","",Q("nav"));at.type="button";at.id="t-agent";at.hidden=true;at.innerHTML=svg("people")+"Agents";at.onclick=()=>show("agent");
+$("ag").onsubmit=e=>{e.preventDefault();const d=new FormData($("ag"));trips.unshift({kind:"Agent application",rows:[d.get("market"),d.get("shop"),d.get("hours")]});save();list();e.target.reset();$("msg").textContent="Agent application saved."};
+/* profile: email not required */
+$("me-email").required=false
+</script>
+<style>body.home nav,body.home #info,body.home section,body.home #msg{display:none!important}body:not(.home) #home{display:none}
+.who,#hero h2,main>h1{display:none}.say{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:8px;z-index:6}
+.logo{text-align:center;cursor:pointer;padding:44px 8px 8px}.wm{font-size:2.3rem;font-weight:900;color:#001658;line-height:1}.wm i{font-style:normal;color:#ff7300}.sl{color:#001658;font-weight:900;letter-spacing:.3em;font-size:.8rem;margin-top:4px}
+#home{display:grid;gap:14px;clear:both;padding-top:10px}#home button{border:0;border-radius:22px;background:#001658;color:#fff;font-size:3rem;padding:18px;display:flex;align-items:center;justify-content:center;gap:18px}#home b{font-size:1.7rem}#home button:nth-child(2){background:#ff7300;color:#001658}
+.stp,.nx{grid-column:1/-1}.stp[hidden],.nx [hidden],.go[hidden]{display:none!important}.ask{display:flex;justify-content:space-between;align-items:center}.ask h3{margin:6px 0;font-size:1.35rem}.ask button,.big-b{border:2px solid var(--or);background:var(--card);color:var(--ink);border-radius:14px;min-height:52px;padding:0 14px;font-weight:900}.big-b{width:100%}
+.nx{display:flex;gap:10px;margin-top:16px}.nx button{flex:1;min-height:58px;border:0;border-radius:12px;background:#001658;color:#fff;font-weight:900;font-size:1.15rem}
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.picks button{border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font-size:2rem;padding:10px 2px}.picks b{display:block;font-size:.85rem}.picks button[aria-pressed=true]{border-color:var(--or);background:#ff730033}
+.stars{color:#e88a00;font-size:1.1rem;font-weight:900}.stars button{background:none;border:0;color:inherit;font-size:1.8rem;padding:0 2px}.tick{display:inline-block;background:#0a7a3d;color:#fff;border-radius:20px;padding:2px 10px;font-weight:900;font-size:.85rem}</style>
+<script>/* goods first, search on request */
+(()=>{const box=[$("q").closest(".two"),$("cats")],b=document.createElement("button");b.type="button";b.className="big-b";b.textContent="🔍 Search";$("list").before(b);box.forEach(e=>e.style.display="none");b.onclick=()=>box.forEach(e=>e.style.display=e.style.display?"":"none");Object.assign(D,{"🔍 Search":"🔍 Chercher"})})()</script>
+<script>document.body.classList.add("home");market()</script><script>/* keep Listen visible and let it read the home buttons */
+(()=>{const b=Q(".say");if(!b)return;document.body.append(b);})()</script><script>
+/* one wallet for ride, send and market (test money) */
+let W=store("krossa-wallet")||{bal:0,log:[]},wpay;
+(()=>{const naira=n=>money("₦",n);
+const sec=document.createElement("section");sec.id="wallet";sec.hidden=true;sec.innerHTML='<form id="wf"><h2>My wallet</h2><p class="note">One balance for Ride, Send and Market.</p><div id="wbal"></div><div class="quick">'+[5000,20000,100000].map(n=>'<button type="button" data-a="'+n+'">'+naira(n)+'</button>').join("")+'</div><label>Amount in ₦<input id="amt" type="number" min="100" max="5000000" required></label><button class="go">➕ ADD MONEY</button><p class="note">Test money only. No bank or card is charged.</p><div id="wlog"></div></form>';$("trips").after(sec);
+tabs.wallet="Wallet";const t=el("button","",Q("nav"));t.type="button";t.id="t-wallet";t.hidden=true;
+const chip=document.createElement("div");chip.id="chip";chip.innerHTML='<button type="button"></button><button type="button">➕ ADD MONEY</button>';Q(".logo").after(chip);
+const open=()=>{document.body.classList.remove("home");Q("nav").hidden=true;$("info").className="tiles transport";for(const p in P)$("p-"+p).setAttribute("aria-pressed","false");show("wallet");sec.scrollIntoView()};
+[...chip.children].forEach(b=>b.onclick=open);
+const draw=()=>{chip.firstChild.textContent="👛 "+naira(W.bal);$("wbal").textContent=naira(W.bal);const l=$("wlog");l.textContent="";W.log.slice(0,20).forEach(x=>el("p",(x.a>0?"➕ ":"➖ ")+naira(Math.abs(x.a))+" · "+x.t,l))};
+const move=(a,why)=>{W.bal+=a;W.log.unshift({a,t:why});store("krossa-wallet",W);draw()};
+sec.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>$("amt").value=b.dataset.a);
+$("wf").onsubmit=e=>{e.preventDefault();const n=Math.round(+$("amt").value);if(n>=100){move(n,"Money added");$("amt").value="";$("msg").textContent="Money added."}};
+wpay=(amount,why)=>{amount=Math.round(amount);if(!(amount>0))return false;if(W.bal<amount){open();$("amt").value=Math.max(100,amount-W.bal);$("msg").textContent="Not enough money. Add money, then pay again.";$("msg").scrollIntoView();return false}move(-amount,why);return true};
+/* rides and accepted offers can be paid from Orders */
+const l0=list;list=()=>{l0();trips.forEach((x,i)=>{const d=$("trips").children[i];if(!x.amt||!d)return;if(x.paid){el("p","✅ Paid from wallet",d);return}const b=el("button","👛 Pay "+naira(x.amt),d);b.type="button";b.className="go";b.onclick=()=>{if(wpay(x.amt,x.seller?"Market":"Ride")){x.paid=true;save();list();$("msg").textContent="Payment done."}}})};
+const rp=document.createElement("div");$("book").append(rp);
+$("f").addEventListener("submit",()=>{if(!km()||!trips[0])return;const r=trips[0];r.amt=price();save();list();rp.innerHTML="";const b=el("button","👛 Pay "+naira(r.amt),rp);b.type="button";b.className="go";b.onclick=()=>{if(r.paid){rp.textContent="✅ Paid from wallet";return}if(wpay(r.amt,"Ride")){r.paid=true;save();list();rp.textContent="✅ Paid from wallet"}}});
+draw();list();
+Object.assign(D,{"My wallet":"Mon portefeuille","One balance for Ride, Send and Market.":"Un seul solde pour Trajet, Envoi et Marché.","Amount in ₦":"Montant en ₦","➕ ADD MONEY":"➕ AJOUTER DE L’ARGENT","Test money only. No bank or card is charged.":"Argent fictif. Aucune banque ni carte n’est débitée.","✅ Paid from wallet":"✅ Payé avec le portefeuille","Money added.":"Argent ajouté.","Payment done.":"Paiement effectué.","Not enough money. Add money, then pay again.":"Solde insuffisant. Ajoutez de l’argent puis payez.","Approve and pay from wallet":"Approuver et payer avec le portefeuille","Paid from wallet":"Payé avec le portefeuille"});
+R.push([/^👛 Pay /,"👛 Payer "],[/ · Money added$/," · Argent ajouté"],[/ · Ride$/," · Trajet"],[/ · Shipment$/," · Expédition"],[/ · Market$/," · Marché"]);tr()})();
+</script><style>#chip{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;clear:both}#chip button{min-height:52px;border-radius:14px;border:2px solid var(--or);background:var(--card);color:var(--ink);font-weight:900}#chip button+button{background:var(--or);color:#001658}#wbal{font-size:2.4rem;font-weight:900}#wf>.quick,#wlog,#wf>.note,#wbal{grid-column:1/-1}
+/* cart drawn as large as car and truck */
+.pillars .ic{height:40px}.pillars .ic img,.pillars .ic svg{width:52px;height:40px;max-width:100%;object-fit:contain}</style>
+<style>#hero{display:flow-root}.pillars button{min-width:0;font-size:clamp(.6rem,2.6vw,.9rem)}#wf .quick button{white-space:nowrap}</style><script>
+/* Yoruba, Hausa, Igbo: main menus and buttons; anything else stays in English */
+var lg=store("krossa-lg")||"";
+(()=>{const T={"RIDE":["ÌRÌNÀJÒ","TAFIYA","NJEM"],"SEND":["FI RÁNṢẸ́","AIKA","ZIGA"],"MARKET":["ỌJÀ","KASUWA","AHỊA"],"ORDERS":["ÀWỌN ÌBÉÈRÈ","ODA","IHE A TỤRỤ"],"ME":["ÈMI","NI","MỤ"],"Ride":["Ìrìnàjò","Tafiya","Njem"],"Send":["Fi ránṣẹ́","Aika","Ziga"],"Buy or Sell":["Rà tàbí Tà","Saya ko Sayar","Zụta ma ọ bụ Ree"],"Back":["Padà","Baya","Laghachi"],"Next":["Tẹ̀síwájú","Gaba","Ọzọ"],"Listen":["Tẹ́tí sílẹ̀","Saurara","Gee ntị"],"Something else":["Nǹkan mìíràn","Wani abu daban","Ihe ọzọ"],"Save":["Fi pamọ́","Ajiye","Chekwaa"],"Book now":["Gba ọkọ̀ báyìí","Yi ajiya yanzu","Debe ugbu a"],"ADD MONEY":["FI OWÓ SÍI","SAKA KUƊI","TINYE EGO"],"My wallet":["Àpamọ́wọ́ mi","Jakar kuɗina","Akpa ego m"],"Book ride":["Gba ọkọ̀","Yi ajiyar mota","Debe ụgbọala"],"Places":["Àwọn ibi","Wurare","Ebe"],"Drive":["Wakọ̀","Tuƙi","Nya ụgbọala"],"Send goods":["Fi ọjà ránṣẹ́","Aika kaya","Ziga ngwongwo"],"Agents":["Àwọn aṣojú","Wakilai","Ndị nnọchiteanya"],"See goods":["Wo ọjà","Duba kaya","Lee ngwongwo"],"Post goods":["Polówó ọjà","Saka kaya","Tinye ngwongwo"],"Sellers":["Àwọn olùtà","Masu sayarwa","Ndị na-ere"],"Buyers":["Àwọn olùrà","Masu saye","Ndị na-azụ"],"Suppliers":["Àwọn olùpèsè","Masu kawo kaya","Ndị na-ebubata"],"Seller":["Olùtà","Mai sayarwa","Onye na-ere"],"Buyer":["Olùrà","Mai saye","Onye na-azụ"],"Supplier":["Olùpèsè","Mai kawo kaya","Onye na-ebubata"],"Pick-up city":["Ìlú ìbẹ̀rẹ̀","Garin tashi","Obodo mmalite"],"Destination":["Ibi tí ò ń lọ","Inda za ka","Ebe ị na-aga"],"Travel date":["Ọjọ́ ìrìnàjò","Ranar tafiya","Ụbọchị njem"],"Passengers":["Èrò mélòó","Fasinjoji","Ndị njem"],"Your name":["Orúkọ rẹ","Sunanka","Aha gị"],"Phone number":["Nọ́mbà fóònù","Lambar waya","Nọmba ekwentị"],"City":["Ìlú","Gari","Obodo"],"Search":["Ṣàwárí","Nema","Chọọ"],"Where are you going?":["Níbo lò ń lọ?","Ina za ka?","Ebee ka ị na-aga?"],"What are you sending?":["Kí lo fẹ́ fi ránṣẹ́?","Me za ka aika?","Gịnị ka ị na-eziga?"],"Where do we pick up?":["Níbo ni ká ti wá gbé e?","A ina za mu ɗauka?","Ebee ka anyị ga-ebu ya?"],"Where is it going?":["Níbo ló ń lọ?","Ina za a kai?","Ebee ka ọ na-aga?"],"Show us your goods":["Fi ọjà rẹ hàn wá","Nuna mana kayanka","Gosi anyị ngwongwo gị"],"What is it?":["Kí ni?","Menene shi?","Gịnị ka ọ bụ?"],"How much?":["Èló ni?","Nawa ne?","Ego ole?"],"Where are you?":["Níbo lo wà?","Ina kake?","Ebee ka ị nọ?"],"Food":["Oúnjẹ","Abinci","Nri"],"Clothes":["Aṣọ","Tufafi","Uwe"],"Small":["Kékeré","Ƙarami","Obere"],"Medium":["Àárín","Matsakaici","Etiti"],"Large":["Ńlá","Babba","Ukwu"],"Use my location":["Lo ibi tí mo wà","Yi amfani da wurina","Jiri ebe m nọ"]},at={yo:0,ha:1,ig:2};
+local=s=>{if(!lg)return s;const k=s.replace(/^[^\p{L}]+|[\s➡⬅]+$/gu,"");return T[k]?s.replace(k,T[k][at[lg]]):s};
+const sel=H('<select id="lg" aria-label="Language"><option value="en">English</option><option value="fr">Français</option><option value="yo">Yorùbá</option><option value="ha">Hausa</option><option value="ig">Igbo</option></select>',$("hero"));
+$("lang").hidden=true;$("lang").before(sel);
+const note=H('<p id="lnote" role="status"></p>',$("hero"));sel.after(note);
+if(window.speechSynthesis)speechSynthesis.getVoices();
+sel.value=lg||(fr?"fr":"en");
+sel.onchange=()=>{const v=sel.value;fr=v==="fr";lg=at[v]===undefined?"":v;store("krossa-fr",fr);store("krossa-lg",lg);note.textContent="";if(window.speechSynthesis)speechSynthesis.cancel();foot();tr()};
+const b=Q(".say");if(b){const old=b.onclick;b.onclick=()=>{if(!lg)return old();const v=speechSynthesis.getVoices().find(x=>x.lang.toLowerCase().startsWith(lg));
+if(!v){note.textContent="This phone has no "+sel.selectedOptions[0].text+" voice yet.";return}
+old()}}
+tr()})();
+</script><style>#lang[hidden]{display:none}#lg{float:right;width:auto;min-height:44px;font-size:1rem;border:2px solid var(--or);border-radius:30px;padding:4px 10px}#lnote{clear:both;margin:4px 0;font-weight:600}#lnote:empty{display:none}</style><script>
+/* tap a listing to open it; the card itself keeps one button */
+(()=>{const all=extra,sheet=$("deal").firstChild;
+const open=(d,x)=>{clearInterval(tick);sheet.textContent="";
+const shut=el("button","✕ Close",sheet);shut.type="button";shut.className="shut";shut.onclick=closeDeal;
+const c=d.cloneNode(true);c.querySelectorAll(".acts,.link").forEach(e=>e.remove());c.className="item card full";c.onclick=null;c.removeAttribute("tabindex");sheet.append(c);
+const im=c.querySelector("img");c.querySelectorAll(".thumbs button").forEach((b,n)=>b.onclick=()=>im.src=x.pics[n]);
+all(c,x);c.querySelector(".acts").addEventListener("click",closeDeal,true);
+if(mine.includes(x)){const r=el("button","Remove listing",c);r.type="button";r.className="link";r.onclick=()=>{mine.splice(mine.indexOf(x),1);keep();closeDeal();market()}}
+$("deal").hidden=false;sheet.scrollTop=0};
+extra=(d,x)=>{all(d,x);d.querySelectorAll(".acts>:not(.offer)").forEach(e=>e.remove());
+if(x.pics&&x.pics.length>1)el("span","📷 "+x.pics.length,d.querySelector(".tags"));
+d.tabIndex=0;d.onclick=e=>{if(!e.target.closest("button,a"))open(d,x)};d.onkeydown=e=>{if(e.key==="Enter"&&e.target===d)open(d,x)}};
+market();
+$("deal").addEventListener("click",e=>{if(e.target===$("deal"))closeDeal()});
+Object.assign(D,{"✕ Close":"✕ Fermer"})})()
+</script><style>
+#list .card{cursor:pointer;contain-intrinsic-size:auto 300px}#list .card .thumbs,#list .card>p:not(:has(+.stars)),#list .card>.tick~p,#list .card .stars~p,#list .card .link,#list .card .tu{display:none}
+#list .card h3{margin:4px 0}#list .card .tel{margin-top:2px;font-size:.85rem}#list .acts{margin-top:6px}#list .acts:empty{display:none}#list .acts>.offer{min-height:44px;padding:8px 2px}
+.sheet .full{text-align:left;border:0;padding:0}.sheet .full>img{height:220px;object-fit:contain;background:var(--bg)}.sheet .full .thumbs img{width:56px;height:56px;margin:0}
+.sheet .full .acts{grid-template-columns:repeat(4,minmax(0,1fr))}.sheet .full .acts>*{font-size:.75rem;padding:8px 2px;min-height:48px;display:flex;align-items:center;justify-content:center;line-height:1.2}.sheet .full .acts>.offer{grid-column:1/-1;grid-row:1;background:#ff7300;color:#001658;font-size:1.05rem}
+#list .card{position:relative}#list .card>.tags{position:absolute;top:12px;left:12px;right:12px}#list .card>.tags span{background:var(--card);color:var(--ink);font-size:.7rem;padding:0 7px}#list .card>.tags .off{background:#001658;color:#fff}#list .card>img{height:96px;margin-bottom:4px}#list .card .stars{display:inline-block;font-size:.85rem;margin-right:4px}#list .card .tick{font-size:.7rem;padding:0 7px}#list .card>p{font-weight:900;color:var(--ink)}
+.shut{float:right;border:2px solid var(--or);background:var(--card);color:var(--ink);border-radius:30px;padding:6px 14px;margin-bottom:8px}.sheet .full{clear:both}</style><script>
+/* easy-use pass */
+(()=>{
+/* one slim bar: logo, Listen, wallet, language */
+const top=document.createElement("header");top.id="top";Q("main").prepend(top);
+top.append(Q(".logo"));const say=Q(".say");if(say)top.append(say);top.append($("chip"),$("lg"));
+/* price shows on the first ride step */
+const q=$("f").querySelector(".stp");q&&q.append(Q("#f .quote"));
+/* name and phone come from the one registration */
+["who","tel"].forEach(n=>{const e=Q("#tf [name="+n+"]");e&&(e.closest("label").hidden=true)});
+/* choosing a picture of the goods moves on */
+const pk=Q("#lf .picks");pk&&pk.addEventListener("click",e=>{if(e.target.closest("button"))setTimeout(()=>{const n=Q("#lf .nx button+button");if(n&&pk.offsetParent)n.click()},250)});
+/* big minus and plus for how many and how heavy */
+["n","w"].forEach(k=>{const i=Q("#lf [name="+k+"]");if(!i)return;const w=document.createElement("div");w.className="step";i.before(w);
+const b=(t,d,a)=>{const x=el("button",t,w);x.type="button";x.setAttribute("aria-label",a);x.onclick=e=>{e.preventDefault();i.value=Math.max(1,(+i.value||0)+d);i.dispatchEvent(new Event("input",{bubbles:true}))}};
+b("−",-1,"Less");w.append(i);b("+",1,"More")});
+const n=Q("#lf [name=n]");if(n){n.defaultValue="1"}
+/* pictures for the vehicle */
+const dv=$("dv");if(dv){const c=picks([["🚗","Car"],["🚙","SUV"],["🚐","Minibus"],["🚌","Bus"]],()=>{});c.classList.add("veh");[...c.children].forEach((b,j)=>b.addEventListener("click",()=>dv.selectedIndex=j));dv.before(c)}
+Object.assign(D,{"Book now":"Réserver maintenant","No orders yet. Tap Ride, Send or Market below to start.":"Aucune commande. Touchez Trajet, Envoi ou Marché en bas pour commencer."});
+list();tr()})();
+</script><style>
+html{scroll-padding-top:128px}main{padding-top:0!important}
+#top{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;background:var(--bg);display:grid;grid-template-columns:1fr auto auto;gap:6px;padding:8px 0;align-items:center}
+#top .logo{grid-column:1/3;justify-self:start;padding:4px 10px;border-radius:12px}#top .wm{font-size:1.45rem}#top .sl{font-size:.52rem;letter-spacing:.18em;margin-top:2px}
+#top .say{position:static;float:none;grid-column:3;grid-row:1;justify-self:end;padding:8px 10px;min-height:44px}
+#top #chip{display:contents}#top #chip button{min-height:44px;border-radius:12px;padding:0 6px;font-size:.85rem;white-space:nowrap}
+#top #lg{float:none;grid-column:3;min-height:44px;max-width:118px;font-size:.9rem;justify-self:end}
+.pillars button,.pillars button.x{opacity:1;border-color:transparent}.pillars button:not(.x),.pillars button:nth-child(2){background:#001658;color:#fff}
+.pillars button[aria-pressed=true]{background:#ff7300!important;color:#001658!important;border-color:var(--ink);box-shadow:0 0 0 2px var(--or);transform:translateY(-6px)}
+nav button{min-height:62px;font-size:.9rem;gap:2px;padding:6px 3px;white-space:normal;line-height:1.15}nav svg{width:24px;height:24px}
+.tiles.trade{margin-bottom:6px}.tiles.trade button{padding:6px 2px}.tiles.trade svg{width:30px;height:30px;padding:6px;margin:0 auto 2px}
+#mh,#market>.note{display:none}#market .big-b{margin-bottom:8px}
+#tf>h2{display:none}
+#lf .step{grid-template-columns:56px 1fr 56px}#lf .step input{text-align:center}
+.picks.veh{grid-template-columns:repeat(4,1fr);margin-top:6px}
+</style><script>
+/* show which bottom button you are on; nothing is lit on the home screen */
+(()=>{const bar=Q(".pillars"),mark=()=>{const o=!document.body.classList.contains("home");[["trips",3],["me",4]].forEach(([k,i])=>{const b=bar.children[i];if(b)b.classList.toggle("on",o&&!$(k).hidden)})};
+new MutationObserver(mark).observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden","class"]});
+bar.addEventListener("click",()=>setTimeout(mark));mark()})();
+</script><style>
+body.home .pillars button[aria-pressed=true]{background:#001658!important;color:#fff!important;border-color:transparent;box-shadow:none;transform:none}
+.pillars button.x.on{background:#ff7300!important;color:#001658!important;transform:translateY(-6px)}
+#lf>h2,#dv,.picks.veh+#dv{display:none}</style><style>/* logo first: full width, centred, larger than the controls */
+html{scroll-padding-top:140px}
+#top{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) 90px 46px}
+#top .logo{grid-column:1/-1;grid-row:1;justify-self:stretch;text-align:center;padding:8px}
+#top .wm{font-size:2.4rem}#top .sl{font-size:.8rem;letter-spacing:.3em;margin-top:4px;text-indent:.3em}
+#top #chip button{grid-row:2;font-size:.8rem;white-space:normal;line-height:1.15;overflow:hidden}
+#top #lg{grid-column:3;grid-row:2;width:90px;font-size:.85rem;padding:2px 4px}
+#top .say{grid-column:4;grid-row:2;width:46px;height:44px;padding:0;font-size:0}#top .say::before{content:"🔊";font-size:1.25rem}</style><script>/* terms, privacy, refunds, feedback and the demo note belong on the Me screen only */
+(()=>{const mark=()=>{const off=document.body.classList.contains("home")||$("me").hidden;[$("legal"),Q("main>small")].forEach(e=>{if(e&&e.hidden!==off)e.hidden=off})};
+new MutationObserver(mark).observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden","class"]});mark()})()</script><style>#legal[hidden],main>small[hidden]{display:none!important}main{padding-bottom:120px!important}body:has(#legal:not([hidden])) main{padding-bottom:16px!important}</style><script>
+/* anything not listed can be taught once; it stays as a button on this phone */
+(()=>{const got=store("krossa-learned")||{};["send","cat","veh"].forEach(k=>got[k]=got[k]||[]);
+/* wrap: tile list, key, existing names, how to add one, how to choose it */
+function teach(after,tiles,key,names,add,choose){
+const box=document.createElement("div");box.className="teach";box.hidden=true;
+box.innerHTML='<input aria-label="Type the name" placeholder="Type the name" maxlength="40"><button type="button">Save</button>';after.after(box);
+const i=box.firstChild,save=()=>{const v=i.value.replace(/[<>]/g,"").replace(/\s+/g," ").trim();if(!v){i.focus();return}
+let n=names().find(x=>x.toLowerCase()===v.toLowerCase());if(!n){n=v;add(n);got[key].push(n);store("krossa-learned",got)}i.value="";box.hidden=true;choose(n)};
+box.lastChild.onclick=save;i.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();save()}};
+return e=>{e.preventDefault();e.stopPropagation();box.hidden=false;i.focus();box.scrollIntoView({block:"center"})}}
+const tile=(row,icon,name)=>{const b=H('<button type="button">'+icon+'<b></b></button>',row);b.querySelector("b").textContent=name;b.dataset.v=name;return b};
+const press=(row,b)=>[...row.children].forEach(c=>c.setAttribute("aria-pressed",c===b));
+
+/* Send goods */
+const sr=Q("#lf .picks"),base=[...sr.children].map(b=>b.querySelector("b").textContent);
+let other;const addSend=n=>{const b=tile(sr,"📦",n);b.onclick=()=>{press(sr,b);Q("#lf [name=Goods]").value=n};sr.insertBefore(b,other||null)};
+got.send.forEach(addSend);
+other=tile(sr,"➕","Something else");
+other.onclick=teach(sr,sr,"send",()=>base.concat(got.send),addSend,n=>{const b=[...sr.children].find(c=>(c.dataset.v||c.querySelector("b").textContent)===n);b&&b.click()});
+
+/* Post goods categories, also shown in the market filter */
+const pc=$("pc");
+const addCat=n=>{const l=el("label","",pc),r=el("input","",l);r.type="radio";r.name="cat";r.value=n;r.required=true;el("span","📦 "+n,l);r.onchange=()=>$("gl").textContent="";
+const f=el("button","📦 "+n,$("cats"));f.type="button";f.dataset.c=n;f.onclick=()=>{cat=n;shown=24;market()}};
+got.cat.forEach(addCat);
+const more=el("button","➕ Something else",pc.parentElement);more.type="button";more.className="big-b else";
+more.onclick=teach(more,pc,"cat",()=>Object.keys(CATS).concat(got.cat),addCat,n=>{const r=[...pc.querySelectorAll("input")].find(x=>x.value===n);if(r){r.checked=true;r.dispatchEvent(new Event("change",{bubbles:true}))}});
+
+/* Drive vehicles */
+const vr=Q(".picks.veh"),dv=$("dv");
+let vo;const addVeh=n=>{const o=new Option(n,n);dv.add(o);const b=tile(vr,"🚚",n);b.onclick=()=>{press(vr,b);dv.value=n};vr.insertBefore(b,vo||null)};
+got.veh.forEach(addVeh);
+vo=tile(vr,"➕","Something else");
+vo.onclick=teach(vr,vr,"veh",()=>[...dv.options].map(o=>o.value),addVeh,n=>{dv.value=n;press(vr,[...vr.children].find(c=>c.dataset.v===n)||[...vr.children].find(c=>c.querySelector("b").textContent===n))});
+
+Object.assign(D,{"Something else":"Autre chose","➕ Something else":"➕ Autre chose","Type the name":"Écrivez le nom","Save":"Enregistrer"});market();tr()})();
+</script><style>.teach{display:flex;gap:8px;margin-top:8px;grid-column:1/-1}.teach[hidden]{display:none}.teach input{flex:1;min-width:0}.teach button{border:0;border-radius:12px;background:#ff7300;color:#001658;font-weight:900;padding:0 18px;min-height:54px}.else{margin-top:8px}.picks b{overflow-wrap:anywhere}.picks.veh{grid-template-columns:repeat(3,1fr)}</style><script>/* the size step must never stop silently */
+(()=>{const sz=Q("#lf .picks+details")?.previousElementSibling;if(!sz)return;const st=sz.closest(".stp"),note=document.createElement("p");note.className="need";note.setAttribute("role","alert");sz.after(note);
+const empty=()=>["Length","Width","Height"].some(n=>!(+Q("#lf [name="+n+"]").value>0));
+Q("#lf .nx button+button").addEventListener("click",e=>{if(st.hidden||!empty())return;e.stopImmediatePropagation();note.textContent="Tap Small, Medium or Large.";note.scrollIntoView({block:"center"})},true);
+Q("#lf .nx button+button").onclick=(f=>function(e){if(!st.hidden&&empty()){note.textContent="Tap Small, Medium or Large.";note.scrollIntoView({block:"center"});return}note.textContent="";f.call(this,e)})(Q("#lf .nx button+button").onclick);
+sz.addEventListener("click",e=>{if(e.target.closest("button")){note.textContent="";setTimeout(()=>{if(!st.hidden)Q("#lf .nx button+button").click()},250)}});
+Object.assign(D,{"Tap Small, Medium or Large.":"Touchez Petit, Moyen ou Grand."})})()</script><style>.need{margin:8px 0;font-weight:900;color:#b3261e}.need:empty{display:none}</style><style>.tiles.trade button{min-width:0;overflow:hidden}.tiles.trade b{font-size:clamp(.68rem,3.4vw,.92rem);overflow-wrap:anywhere}</style><script>/* no big start menu: open on the section last used; the bottom bar does the choosing */
+(()=>{const btn=[...Q(".pillars").children].slice(0,3);
+btn.forEach((b,i)=>b.addEventListener("click",()=>store("krossa-last",i)));
+Q(".logo").onclick=()=>scrollTo(0,0);
+btn[store("krossa-last")||0].click();scrollTo(0,0)})()</script><style>#home{display:none!important}.logo{cursor:default}</style></body></html>

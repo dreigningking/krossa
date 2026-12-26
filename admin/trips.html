@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trips · Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="../css/app.css">
+</head>
+<body data-page="admin-trips">
+  <div class="admin-shell"><main class="admin-main">
+    <h1>Trips</h1>
+    <div class="panel" style="overflow:auto"><table class="table" id="tbl"></table></div>
+  </main></div>
+  <script src="../js/data.js"></script><script src="../js/app.js"></script>
+  <script>
+    window.pageInit = ({ D, city, operator, money }) => {
+      tbl.innerHTML = "<tr><th>Route</th><th>When</th><th>Operator</th><th>Seats</th><th>Price</th><th></th></tr>" +
+        D.trips.map((t) => `<tr><td>${city(t.from).name} → ${city(t.to).name}</td><td>${t.date} ${t.time}</td><td>${operator(t.operator).name}</td><td>${t.seats}</td><td>${money(t.currency, t.price)}</td><td><button class="ghost">Cancel trip</button></td></tr>`).join("");
+    };
+  </script>
+</body>
+</html>

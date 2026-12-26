@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Send · Krossa</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-page="send">
+  <main class="wrap section">
+    <p class="kicker">Send</p>
+    <h1>Send goods</h1>
+    <p class="lead">Choose a pictured package with a clear limit. Price is fixed by package and route. Pickup staff check the parcel.</p>
+    <form class="panel stack" id="form">
+      <div class="stack" style="gap:6px">
+        <label style="font-size:1rem">1. Select package type</label>
+        <p class="muted" style="margin:0;font-size:0.92rem">First choose the package size that fits your goods.</p>
+      </div>
+      <div class="grid-3" id="packs"></div>
+      <div class="stack" style="gap:12px;margin-top:10px;padding-top:16px;border-top:1px solid var(--line)">
+        <label style="font-size:1rem">2. Pickup and delivery details</label>
+        <div class="grid-2">
+          <label>Goods name<input name="goods" required placeholder="Fabrics"></label>
+          <label>Pickup date<input type="date" name="date" required></label>
+        </div>
+        <div class="grid-2">
+          <label>Pickup point<select name="from" id="from"></select></label>
+          <label>Or drop at agent<select name="agent" id="agent"><option value="">No agent</option></select></label>
+        </div>
+        <div class="grid-2">
+          <label>Pickup contact<input name="pickupTel" required placeholder="Phone at pickup"></label>
+          <label>Deliver to<select name="to" id="to"></select></label>
+        </div>
+        <div class="grid-2">
+          <label>Recipient name<input name="recv" required></label>
+          <label>Recipient phone<input name="recvTel" required></label>
+        </div>
+        <label>Goods value<input type="number" name="value" min="1" required></label>
+        <label class="row"><input type="checkbox" name="cover" style="width:auto;min-height:auto"> Add goods cover (1% of value)</label>
+        <label id="docs" hidden>Cross-border documents<textarea name="docs" placeholder="Invoice, packing list, recipient ID"></textarea></label>
+        <p class="note">If the parcel is over the chosen limit at pickup, you pay the next package price or the parcel is refused.</p>
+        <p class="price" id="quote">Choose a package</p>
+        <button class="btn">Pay and book pickup</button>
+      </div>
+    </form>
+    <p class="muted"><a href="agents.html">Become an agent</a> · <a href="shipment.html">Track a shipment</a></p>
+  </main>
+  <script src="js/data.js"></script><script src="js/app.js"></script>
+  <script>
+    window.pageInit = ({ D, money, market, marketId }) => {
+      const m = market();
+      let pack = D.packages[1];
+      packs.innerHTML = D.packages.map((p) => `<button type="button" class="pick" data-id="${p.id}" aria-pressed="${p.id === pack.id}"><img class="pack-photo" src="${p.image}" alt="${p.name}"><b>${p.name}</b><p class="muted">${p.max}</p><p class="price">${money(m.currency, p.price[m.id])}</p></button>`).join("");
+      const points = [];
+      Object.entries(D.pickup).forEach(([country, markets]) => {
+        Object.entries(markets).forEach(([name, parts]) => {
+          points.push(country + " · " + name);
+          parts.forEach((x) => points.push(country + " · " + name + " · " + x));
+        });
+      });
+      from.innerHTML = points.map((x) => `<option>${x}</option>`).join("");
+      to.innerHTML = D.cities.map((c) => `<option value="${c.id}">${c.name}, ${c.country}</option>`).join("");
+      to.value = "accra";
+      agent.innerHTML += D.agents.filter((a) => a.status === "Approved").map((a) => `<option value="${a.id}">${a.name} · ${a.market}</option>`).join("");
+      const q = new URLSearchParams(location.search);
+      if (q.get("goods")) form.goods.value = q.get("goods");
+      const refresh = () => {
+        const dest = D.cities.find((c) => c.id === to.value);
+        const cross = dest && dest.market !== m.id;
+        docs.hidden = !cross;
+        let total = pack.price[m.id] + (cross ? Math.round(pack.price[m.id] * 0.35) : 0);
+        if (form.cover.checked) total += Math.round((+form.value.value || 0) * 0.01);
+        quote.textContent = money(m.currency, total) + (cross ? " · includes cross-border extra" : "");
+        form.dataset.total = total;
+      };
+      packs.onclick = (e) => {
+        const b = e.target.closest(".pick"); if (!b) return;
+        pack = D.packages.find((p) => p.id === b.dataset.id);
+        [...packs.children].forEach((x) => x.setAttribute("aria-pressed", x === b));
+        refresh();
+      };
+      form.oninput = refresh; refresh();
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        location.href = `checkout.html?kind=send&pack=${pack.id}&from=${encodeURIComponent(from.value)}&to=${encodeURIComponent(to.options[to.selectedIndex].text)}&recipient=${encodeURIComponent(form.recv.value)}&amount=${form.dataset.total}&currency=${encodeURIComponent(m.currency)}&title=${encodeURIComponent(pack.name + " to " + to.options[to.selectedIndex].text)}`;
+      };
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Krossa · Book, move, trade</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-page="home">
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <p class="kicker">West Africa, one road</p>
+        <h1>Book the seat.<br>Move the goods.<br>Trade the market.</h1>
+        <p class="lead">Krossa is for travellers, senders, and wholesale buyers across Nigeria, Benin, Togo, Ghana, and Côte d’Ivoire. Search real trips, send by package size, and pay in the market currency.</p>
+        <div class="hero-actions">
+          <a class="btn" href="rides.html">Find a trip</a>
+          <a class="ghost" href="market.html">Open the market</a>
+        </div>
+      </div>
+      <div class="panel stack">
+        <p class="kicker">Start here</p>
+        <a class="service card" href="rides.html"><span class="mark">🚌</span><b>Ride</b><p>Search trips on your date and nearby dates.</p></a>
+        <a class="service card" href="send.html"><span class="mark">📦</span><b>Send</b><p>Pick a pictured package. See a fixed route price.</p></a>
+        <a class="service card" href="market.html"><span class="mark">🧺</span><b>Market</b><p>Wholesale goods, one country market at a time.</p></a>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Trips leaving soon</h2>
+      <div class="grid-3" id="home-trips"></div>
+    </section>
+    <section class="section">
+      <h2>This week’s market</h2>
+      <div class="grid-4" id="home-goods"></div>
+    </section>
+    <section class="section">
+      <h2>Places worth the ride</h2>
+      <div class="grid-3" id="home-places"></div>
+    </section>
+  </main>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    window.pageInit = ({ D, money, city, operator, marketId }) => {
+      const trips = D.trips.slice(0, 3);
+      document.getElementById("home-trips").innerHTML = trips.map((t) => `
+        <a class="card" href="ride.html?id=${t.id}" style="text-decoration:none">
+          <span class="tag">${t.date} · ${t.time}</span>
+          <h3>${city(t.from).name} → ${city(t.to).name}</h3>
+          <p class="muted">${operator(t.operator).name} · ${t.seats} seats left</p>
+          <p class="price">${money(t.currency, t.price)}</p>
+        </a>`).join("");
+      const goods = D.listings.filter((x) => x.market === marketId()).slice(0, 4);
+      document.getElementById("home-goods").innerHTML = (goods.length ? goods : D.listings.slice(0, 4)).map((g) => `
+        <a class="card" href="listing.html?id=${g.id}" style="text-decoration:none">
+          <img class="goods-photo" src="${g.image}" alt="${g.item}">
+          <h3>${g.item}</h3>
+          <p class="muted">${g.who} · ${g.city}</p>
+          <p class="price">${money(g.currency, g.price)}</p>
+        </a>`).join("");
+      document.getElementById("home-places").innerHTML = D.places.slice(0, 3).map((p) => `
+        <a class="card" href="rides.html#places" style="text-decoration:none">
+          <img class="place-photo" src="${p.image}" alt="${p.name}">
+          <span class="tag">${p.kind}</span>
+          <h3>${p.name}</h3>
+          <p class="muted">${p.town}, ${p.country}</p>
+        </a>`).join("");
+    };
+  </script>
+</body>
+</html>

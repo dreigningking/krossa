@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verify · Krossa</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-page="verify">
+  <main class="wrap">
+    <form class="panel auth-card stack" id="form">
+      <p class="kicker">One more step</p>
+      <h1>Enter your code</h1>
+      <p class="note">Demo code: <b>123456</b>. A real product would send this by email or phone.</p>
+      <label>6-digit code<input name="code" inputmode="numeric" maxlength="6" required placeholder="123456"></label>
+      <button class="btn full">Verify</button>
+      <p class="muted" id="err"></p>
+    </form>
+  </main>
+  <script src="js/data.js"></script><script src="js/app.js"></script>
+  <script>
+    document.getElementById("form").onsubmit = (e) => {
+      e.preventDefault();
+      if (e.target.code.value !== "123456") { document.getElementById("err").textContent = "That code is not right."; return; }
+      const pending = JSON.parse(sessionStorage.getItem("kx-pending") || "{}");
+      localStorage.setItem("kx-session", JSON.stringify({ name: pending.name || "Amina Yusuf", email: pending.email || "", phone: pending.phone || "" }));
+      location.href = pending.next || "account.html";
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Payment gateway · Krossa demo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --brand: #0ba4db; --ink: #12203f; --mute: #5c6b8a; --line: #e4dccf; --paper: #fff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Outfit, system-ui, sans-serif; background: #f4f7fb; color: var(--ink); }
+    .wrap { width: min(440px, calc(100% - 32px)); margin: 32px auto; }
+    .card { background: var(--paper); border-radius: 18px; padding: 22px; box-shadow: 0 12px 30px rgba(0,0,0,.08); }
+    .brand { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .brand b { font-size: 1.3rem; color: var(--brand); }
+    .muted { color: var(--mute); }
+    .price { font-size: 1.6rem; font-weight: 800; margin: 8px 0 16px; }
+    .methods { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+    .methods button { min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+    .methods button[aria-pressed="true"] { border-color: var(--brand); background: #f3fbfe; color: var(--brand); }
+    label { display: grid; gap: 6px; font-weight: 700; margin-bottom: 10px; }
+    input, select { width: 100%; min-height: 46px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font: inherit; }
+    .pay { width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: var(--brand); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+    .ok { display: none; text-align: center; }
+    .ok.show { display: block; }
+    .form.hide { display: none; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="card">
+      <div class="brand"><b id="name">Gateway</b><span class="muted">Demo</span></div>
+      <div class="form" id="form-box">
+        <p class="muted" id="title">Order</p>
+        <p class="price" id="amount"></p>
+        <div class="methods" id="methods">
+          <button type="button" data-method="Card" aria-pressed="true">Card</button>
+          <button type="button" data-method="Bank transfer" aria-pressed="false">Bank transfer</button>
+          <button type="button" data-method="USSD" aria-pressed="false">USSD</button>
+          <button type="button" data-method="Mobile money" aria-pressed="false">Mobile money</button>
+        </div>
+        <div id="fields"></div>
+        <button class="pay" id="pay">Pay now</button>
+      </div>
+      <div class="ok" id="ok">
+        <h1>Payment successful</h1>
+        <p class="muted">You can close this tab and return to Krossa.</p>
+      </div>
+    </section>
+  </main>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const providers = {
+      paystack: { name: "Paystack", brand: "#0ba4db" },
+      flutterwave: { name: "Flutterwave", brand: "#f5a623" },
+      opay: { name: "OPay", brand: "#1dcf9f" }
+    };
+    const provider = providers[q.get("provider")] || providers.paystack;
+    document.documentElement.style.setProperty("--brand", provider.brand);
+    document.getElementById("name").textContent = provider.name;
+    document.title = provider.name + " · demo";
+    document.getElementById("title").textContent = q.get("title") || "Krossa order";
+    document.getElementById("amount").textContent = (q.get("currency") || "₦") + " " + Number(q.get("amount") || 0).toLocaleString("en");
+
+    const fields = {
+      Card: `<label>Card number<input value="4084 0840 8408 4084"></label><label>Expiry<input value="12/28"></label><label>CVV<input value="123"></label>`,
+      "Bank transfer": `<p class="muted">Use the account shown by ${provider.name}. This demo marks the transfer as received.</p>`,
+      USSD: `<label>Bank<select><option>GTBank</option><option>Access Bank</option><option>GCB Bank</option><option>Ecobank</option></select></label><p class="muted">Dial the demo code *737# and confirm.</p>`,
+      "Mobile money": `<label>Mobile number<input value="08030000000"></label><p class="muted">Approve the prompt on the phone.</p>`
+    };
+    let method = "Card";
+    const draw = () => { document.getElementById("fields").innerHTML = fields[method]; };
+    document.getElementById("methods").onclick = (e) => {
+      const btn = e.target.closest("button"); if (!btn) return;
+      method = btn.dataset.method;
+      [...document.querySelectorAll("#methods button")].forEach((b) => b.setAttribute("aria-pressed", b === btn));
+      draw();
+    };
+    draw();
+    document.getElementById("pay").onclick = () => {
+      localStorage.setItem("kx-gateway-paid", JSON.stringify({
+        pendingId: q.get("pending"),
+        provider: provider.name,
+        method
+      }));
+      document.getElementById("form-box").classList.add("hide");
+      document.getElementById("ok").classList.add("show");
+    };
+  </script>
+</body>
+</html>

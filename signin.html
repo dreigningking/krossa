@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · Krossa</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-page="signin">
+  <main class="wrap">
+    <form class="panel auth-card stack" id="form">
+      <p class="kicker">Welcome back</p>
+      <h1>Sign in</h1>
+      <div class="tabs">
+        <button type="button" data-mode="email" aria-pressed="true">Email</button>
+        <button type="button" data-mode="phone" aria-pressed="false">Phone</button>
+      </div>
+      <label id="email-row">Email<input name="email" type="email" placeholder="you@market.ng"></label>
+      <label id="phone-row" hidden>Phone<input name="phone" type="tel" placeholder="+234 800 000 0000"></label>
+      <label>Password<input name="password" type="password" required></label>
+      <button class="btn full">Send code</button>
+      <p><a href="forgot-password.html">Forgot password?</a></p>
+      <p class="muted">New here? <a href="signup.html">Create an account</a></p>
+    </form>
+  </main>
+  <script src="js/data.js"></script><script src="js/app.js"></script>
+  <script>
+    const tabs = document.querySelectorAll(".tabs button");
+    tabs.forEach((b) => b.onclick = () => {
+      tabs.forEach((x) => x.setAttribute("aria-pressed", x === b));
+      document.getElementById("email-row").hidden = b.dataset.mode !== "email";
+      document.getElementById("phone-row").hidden = b.dataset.mode !== "phone";
+    });
+    document.getElementById("form").onsubmit = (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const mode = document.querySelector('.tabs button[aria-pressed="true"]').dataset.mode;
+      const id = mode === "email" ? f.get("email") : f.get("phone");
+      const next = new URLSearchParams(location.search).get("next") || "account.html";
+      sessionStorage.setItem("kx-pending", JSON.stringify({ name: (id || "Traveller").split("@")[0], email: f.get("email"), phone: f.get("phone"), mode, next }));
+      location.href = "verify.html";
+    };
+  </script>
+</body>
+</html>

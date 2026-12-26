@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ride · Krossa</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-page="rides">
+  <main class="wrap section">
+    <p class="kicker">Ride</p>
+    <h1>Where are you going?</h1>
+    <p class="lead">Pick a route and an approximate date. We show trips on that day and nearby days.</p>
+    <nav class="ride-jump" aria-label="Ride sections">
+      <a href="#search">Search trips</a>
+      <a href="#upcoming">Upcoming trips</a>
+      <a href="#places">Places</a>
+    </nav>
+    <form class="panel stack" id="form">
+      <div class="grid-2">
+        <label>From<select name="from" id="from"></select></label>
+        <label>To<select name="to" id="to"></select></label>
+      </div>
+      <div class="grid-2">
+        <label>Approximate date<input type="date" name="date" required></label>
+        <label>Passengers<input type="number" name="pax" min="1" max="12" value="1" required></label>
+      </div>
+      <label>Date range
+        <select name="range"><option value="1">Exact day ± 1 day</option><option value="3" selected>About this date ± 3 days</option><option value="7">This week</option></select>
+      </label>
+      <button class="btn">Search trips</button>
+    </form>
+    <p class="muted" style="margin-top:16px"><a href="drive.html">Drive with Krossa</a></p>
+
+    <section class="section" id="upcoming">
+      <h2>Upcoming trips</h2>
+      <p class="lead">Published seats leaving soon. Open a trip to hold a seat.</p>
+      <div class="grid-3" id="upcoming-list"></div>
+    </section>
+
+    <section class="section" id="places">
+      <h2>Places</h2>
+      <p class="lead">Each place opens trips to the town that actually serves it.</p>
+      <div class="stack" id="places-list"></div>
+    </section>
+  </main>
+  <script src="js/data.js"></script><script src="js/app.js"></script>
+  <script>
+    window.pageInit = ({ D, city, operator, money }) => {
+      const opts = D.cities.map((c) => `<option value="${c.id}">${c.name}, ${c.country}</option>`).join("");
+      from.innerHTML = opts; to.innerHTML = opts; to.value = "lome";
+      const q = new URLSearchParams(location.search);
+      if (q.get("to")) to.value = q.get("to");
+      form.date.value = "2026-12-28";
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        const p = new URLSearchParams(new FormData(form));
+        location.href = "ride-results.html?" + p.toString();
+      };
+
+      document.getElementById("upcoming-list").innerHTML = D.trips.map((t) => `
+        <a class="card" href="ride.html?id=${t.id}" style="text-decoration:none">
+          <span class="tag">${t.date} · ${t.time}</span>
+          <h3>${city(t.from).name} → ${city(t.to).name}</h3>
+          <p class="muted">${operator(t.operator).name} · ${t.seats} seats left</p>
+          <p class="price">${money(t.currency, t.price)}</p>
+        </a>`).join("");
+
+      const hub = { Nigeria: "lagos", Benin: "cotonou", Togo: "lome", Ghana: "accra", "Côte d’Ivoire": "abidjan" };
+      const groups = {};
+      D.places.forEach((p) => { (groups[p.country] ||= []).push(p); });
+      document.getElementById("places-list").innerHTML = Object.entries(groups).map(([c, items]) => `
+        <section class="section"><h2>${c}</h2><div class="grid-3">${items.map((p) => {
+          const fromCity = hub[p.country] === p.city ? (p.country === "Nigeria" ? "ibadan" : "lagos") : hub[p.country];
+          return `
+          <article class="card">
+            <img class="place-photo" src="${p.image}" alt="${p.name}">
+            <span class="tag">${p.kind}</span>
+            <h3>${p.name}</h3>
+            <p class="muted">${p.town} · ${p.note}</p>
+            <a class="btn" href="ride-results.html?from=${fromCity}&to=${p.city}&date=2026-12-28&range=7&pax=1">Trips to ${p.town}</a>
+          </article>`;
+        }).join("")}</div></section>`).join("");
+    };
+  </script>
+</body>
+</html>

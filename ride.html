@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trip · Krossa</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-page="ride">
+  <main class="wrap section" id="main"></main>
+  <script src="js/data.js"></script><script src="js/app.js"></script>
+  <script>
+    window.pageInit = ({ D, city, operator, money }) => {
+      const q = new URLSearchParams(location.search);
+      const t = D.trips.find((x) => x.id === q.get("id")) || D.trips[0];
+      const pax = Math.min(+(q.get("pax") || 1), t.seats || 1);
+      const op = operator(t.operator);
+      document.getElementById("main").innerHTML = `
+        <p class="kicker">Trip</p>
+        <h1>${city(t.from).name} → ${city(t.to).name}</h1>
+        <div class="grid-2">
+          <div class="panel stack">
+            <p><span class="tag">${t.date} · ${t.time}</span></p>
+            <h2>${op.name}</h2>
+            <p class="muted">${t.vehicle} · ${t.seats} seats left · Pickup ${t.pickup}</p>
+            <p>Cross-border trips need a valid travel document. Arrive 45 minutes early.</p>
+            <p class="note">Cancel up to 12 hours before departure for a refund to the original payment method.</p>
+          </div>
+          <form class="panel stack" id="book">
+            <label>Passengers<input type="number" name="pax" min="1" max="${t.seats}" value="${pax}"></label>
+            <p class="price" id="total">${money(t.currency, t.price * pax)}</p>
+            <button class="btn full">Pay and hold seats</button>
+          </form>
+        </div>`;
+      const form = document.getElementById("book");
+      form.pax.oninput = () => { document.getElementById("total").textContent = money(t.currency, t.price * form.pax.value); };
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        const total = t.price * form.pax.value;
+        location.href = `checkout.html?kind=ride&id=${t.id}&pax=${form.pax.value}&amount=${total}&currency=${encodeURIComponent(t.currency)}&title=${encodeURIComponent(city(t.from).name + " to " + city(t.to).name)}`;
+      };
+    };
+  </script>
+</body>
+</html>

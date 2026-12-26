@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings · Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="../css/app.css">
+</head>
+<body data-page="admin-settings">
+  <div class="admin-shell"><main class="admin-main stack">
+    <h1>Settings</h1>
+    <form class="panel stack">
+      <label>Cancel cutoff before departure<input value="12 hours"></label>
+      <label>Nigeria medium carton<input value="₦ 12,000"></label>
+      <label>Ghana medium carton<input value="GH₵ 140"></label>
+      <label>CFA medium carton<input value="CFA 8,500"></label>
+      <label>Markets open<select multiple size="5"><option selected>Nigeria</option><option selected>Benin</option><option selected>Togo</option><option selected>Ghana</option><option selected>Côte d’Ivoire</option></select></label>
+      <button class="btn" type="button">Save demo settings</button>
+    </form>
+  </main></div>
+  <script src="../js/data.js"></script><script src="../js/app.js"></script>
+</body>
+</html>

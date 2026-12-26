@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Drive · Krossa</title>
+  <script>
+    const next = "account.html#driver";
+    const session = localStorage.getItem("kx-session");
+    location.replace(session ? next : "signin.html?next=" + encodeURIComponent(next));
+  </script>
+</head>
+<body>
+  <p><a href="account.html#driver">Driver's desk</a></p>
+</body>
+</html>

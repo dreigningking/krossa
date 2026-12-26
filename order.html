@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Orders · Krossa</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-page="order">
+  <main class="wrap section" id="main">
+    <section class="stack" id="orders-board">
+      <p class="kicker">Orders</p>
+      <h1>Your orders</h1>
+      <div id="order-tabs-root"></div>
+    </section>
+    <section class="stack" id="order-detail" hidden></section>
+  </main>
+  <script src="js/data.js"></script><script src="js/app.js"></script>
+  <script>
+    window.pageInit = ({ D, store, orderKind, orderKindLabel, orderStatusClass, collectOrders, mountOrderTabs }) => {
+      const id = new URLSearchParams(location.search).get("id");
+      const board = document.getElementById("orders-board");
+      const detail = document.getElementById("order-detail");
+      const listHref = (kind) => "order.html#" + (kind === "ride" ? "rides" : kind === "package" ? "packages" : "goods");
+
+      if (!id) {
+        board.hidden = false;
+        detail.hidden = true;
+        document.title = "Orders · Krossa";
+        mountOrderTabs(document.getElementById("order-tabs-root"));
+        return;
+      }
+
+      const o = collectOrders().find((x) => x.id === id) || D.orders[0];
+      const kind = orderKind(o.type);
+      board.hidden = true;
+      detail.hidden = false;
+      document.title = o.id + " · Krossa";
+
+      const payBtn = o.status === "Awaiting payment"
+        ? `<a class="btn" href="checkout.html?kind=${kind === "ride" ? "ride" : kind === "package" ? "send" : "market"}&amount=${encodeURIComponent(String(o.amount).replace(/[^\d.]/g, "") || "0")}&currency=${encodeURIComponent((o.amount || "₦").split(" ")[0])}&title=${encodeURIComponent(o.title)}">Pay now</a>`
+        : "";
+      const receipt = o.status === "Paid"
+        ? `<p class="note">Receipt: paid online${o.method ? " with " + o.method : ""}.</p>`
+        : o.status === "Receipt uploaded"
+          ? `<p class="note">Bank transfer receipt received${o.receipt ? ": " + o.receipt : ""}. Admin will confirm the payment.</p>`
+          : "";
+
+      const rideFacts = `
+        <div class="order-facts">
+          <div><span>Route</span><b>${o.from || "—"} → ${o.to || "—"}</b></div>
+          <div><span>Operator</span><b>${o.operator || "—"}</b></div>
+          <div><span>Departure</span><b>${o.date}${o.time ? " · " + o.time : ""}</b></div>
+          <div><span>Pickup</span><b>${o.pickup || "—"}</b></div>
+          <div><span>Vehicle</span><b>${o.vehicle || "Coach"}</b></div>
+          <div><span>Passengers</span><b>${o.pax || 1}</b></div>
+        </div>
+        <p class="note">Arrive 45 minutes early. Cross-border trips need a valid travel document. Cancel up to 12 hours before departure for a refund.</p>`;
+
+      const goodsFacts = `
+        <div class="order-facts">
+          <div><span>Item</span><b>${o.item || o.title}</b></div>
+          <div><span>Quantity</span><b>${o.qty || "—"}</b></div>
+          <div><span>Seller</span><b>${o.seller || "—"}</b></div>
+          <div><span>City</span><b>${o.city || "—"}</b></div>
+          <div><span>Collection</span><b>${o.delivery || "Market pickup"}</b></div>
+          <div><span>Ordered</span><b>${o.date}</b></div>
+        </div>
+        <p class="note">Funds stay held until you confirm the goods. Open a dispute from Help if the lot does not match the listing.</p>`;
+
+      const packageFacts = `
+        <div class="order-facts">
+          <div><span>Package</span><b>${o.pack || o.title}</b></div>
+          <div><span>From</span><b>${o.from || "—"}</b></div>
+          <div><span>To</span><b>${o.to || "—"}</b></div>
+          <div><span>Recipient</span><b>${o.recipient || "—"}</b></div>
+          <div><span>Last checkpoint</span><b>${o.checkpoint || o.status}</b></div>
+          <div><span>Booked</span><b>${o.date}</b></div>
+        </div>
+        <div class="timeline">
+          ${["Paid", "Picked up", "On the road", "At destination", "Delivered"].map((step, n) => {
+            const rank = { Paid: 0, "Receipt uploaded": 0, "Picked up": 1, "On the road": 2, "At destination": 3, Delivered: 4, Cancelled: -1 };
+            const i = rank[o.status] ?? 0;
+            return `<div><span class="dot ${n <= i ? "on" : ""}"></span><b>${step}</b></div>`;
+          }).join("")}
+        </div>
+        <a href="shipment.html">Open live tracking</a>`;
+
+      detail.innerHTML = `
+        <p class="kicker">${orderKindLabel(kind)}</p>
+        <h1>${o.id}</h1>
+        <div class="panel stack">
+          <p><span class="tag ${orderStatusClass(o.status)}">${o.status}</span></p>
+          <h2>${kind === "ride" && o.from ? o.from + " → " + o.to : kind === "package" ? (o.pack || o.title) : (o.item || o.title)}</h2>
+          <p class="price">${o.amount}</p>
+          ${kind === "ride" ? rideFacts : kind === "package" ? packageFacts : goodsFacts}
+          ${receipt}
+          ${payBtn}
+          <div class="order-detail-actions">
+            <a class="ghost" href="${listHref(kind)}">Back to ${orderKindLabel(kind).toLowerCase()} orders</a>
+            ${o.status !== "Cancelled" && o.status !== "Delivered" ? `<button class="ghost" id="cancel">Cancel order</button>` : ""}
+          </div>
+          <p class="muted" id="msg"></p>
+        </div>`;
+
+      const cancel = document.getElementById("cancel");
+      if (cancel) cancel.onclick = () => {
+        document.getElementById("msg").textContent = kind === "ride"
+          ? "Cancel requested. Seats are released if you cancel at least 12 hours before departure."
+          : kind === "package"
+            ? "Cancel requested. A package already picked up follows the shipment refund rule."
+            : "Cancel requested. Unpaid goods orders close immediately; paid lots follow the market hold rule.";
+      };
+    };
+  </script>
+</body>
+</html>

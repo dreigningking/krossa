@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Legal · Krossa</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-page="legal">
+  <main class="wrap section stack">
+    <p class="kicker">Company</p>
+    <h1>Legal</h1>
+    <article class="panel"><h2>Terms</h2><p>Krossa arranges rides, deliveries, and trade contacts. Users must give true details and trade only lawful goods. Seats are held only after payment.</p></article>
+    <article class="panel"><h2>Privacy</h2><p>We collect name, phone, email, and order details to provide the service. You may ask us to correct or delete them.</p></article>
+    <article class="panel"><h2>Refunds and disputes</h2><p>Cancel a ride up to 12 hours before departure for a refund to the original payment method. Report a delivery problem within 48 hours. Market payment is held until the buyer confirms receipt.</p></article>
+    <form class="panel stack" id="fb">
+      <h2>Feedback</h2>
+      <textarea name="text" required placeholder="Tell us what to improve"></textarea>
+      <button class="btn">Send feedback</button>
+      <p class="muted" id="ok"></p>
+    </form>
+  </main>
+  <script src="js/data.js"></script><script src="js/app.js"></script>
+  <script>
+    document.getElementById("fb").onsubmit = (e) => {
+      e.preventDefault();
+      const list = JSON.parse(localStorage.getItem("kx-feedback") || "[]");
+      list.unshift(e.target.text.value);
+      localStorage.setItem("kx-feedback", JSON.stringify(list));
+      document.getElementById("ok").textContent = "Thank you. Feedback saved in this demo.";
+      e.target.reset();
+    };
+  </script>
+</body>
+</html>
