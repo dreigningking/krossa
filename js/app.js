@@ -140,10 +140,11 @@
     const side = document.createElement("aside");
     side.className = "admin-side";
     const links = [
-      ["dashboard.html", "Dashboard"], ["users.html", "Users"], ["operators.html", "Operators"],
-      ["agents.html", "Agents"], ["listings.html", "Listings"], ["trips.html", "Trips"],
-      ["shipments.html", "Shipments"], ["orders.html", "Orders"], ["disputes.html", "Disputes"],
-      ["feedback.html", "Feedback"], ["settings.html", "Settings"]
+      ["dashboard.html", "Dashboard"], ["users.html", "Users"], ["sellers.html", "Sellers"],
+      ["operators.html", "Drivers & Inspections"], ["agents.html", "Agents"], ["listings.html", "Goods"],
+      ["requests.html", "Requests & Offers"], ["trips.html", "Trips"], ["shipments.html", "Shipments"],
+      ["orders.html", "Orders"], ["disputes.html", "Disputes"], ["feedback.html", "Feedback"],
+      ["settings.html", "Settings"]
     ];
     side.innerHTML = `<a class="logo" href="dashboard.html" style="margin-bottom:16px"><b style="color:#fff">KROSSA<i>.NG</i></b><span style="color:#ffb067;margin-top:6px">ADMIN</span></a>` +
       links.map(([h, t]) => `<a href="${h}" ${navCurrent(h)}>${t}</a>`).join("") +

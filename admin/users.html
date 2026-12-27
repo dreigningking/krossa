@@ -8,15 +8,44 @@
   <link rel="stylesheet" href="../css/app.css">
 </head>
 <body data-page="admin-users">
-  <div class="admin-shell"><main class="admin-main">
+  <div class="admin-shell"><main class="admin-main stack">
     <h1>Users</h1>
-    <div class="panel" style="overflow:auto"><table class="table" id="tbl"></table></div>
+    <div class="panel" style="overflow-x:auto"><table class="table" id="tbl"></table></div>
   </main></div>
   <script src="../js/data.js"></script><script src="../js/app.js"></script>
   <script>
-    window.pageInit = ({ D }) => {
-      tbl.innerHTML = "<tr><th>Name</th><th>Role</th><th>City</th><th>Status</th><th></th></tr>" +
-        D.admin.users.map((u) => `<tr><td>${u.name}</td><td>${u.role}</td><td>${u.city}</td><td>${u.status}</td><td><button class="ghost">Verify</button> <button class="ghost">Suspend</button></td></tr>`).join("");
+    window.pageInit = ({ D, store, session }) => {
+      const tbl = document.getElementById("tbl");
+      const seedUsers = () => {
+        if (store.get("kx-admin-users", null)) return;
+        store.set("kx-admin-users", D.admin.users.map((u, idx) => ({ id: "U-" + (idx + 1), ...u })));
+      };
+      const render = () => {
+        seedUsers();
+        const list = store.get("kx-admin-users", []);
+        const s = session();
+        const rows = (s && !list.some((u) => u.name === s.name) ? [{ id: "U-SESSION", name: s.name, role: "Account user", city: "Lagos", status: "Verified" }] : []).concat(list);
+        tbl.innerHTML = "<tr><th>Name</th><th>Role</th><th>City</th><th>Status</th><th>Actions</th></tr>" +
+          rows.map((u) => `<tr>
+            <td><b>${u.name}</b></td>
+            <td>${u.role}</td>
+            <td>${u.city}</td>
+            <td><span class="tag ${u.status === "Verified" ? "ok" : u.status === "Suspended" ? "bad" : "warn"}">${u.status}</span></td>
+            <td>
+              <div class="row" style="flex-wrap:nowrap;gap:6px">
+                ${u.status !== "Verified" ? `<button type="button" class="btn" style="min-height:34px;padding:4px 10px" data-u-status="Verified" data-u-id="${u.id}">Verify</button>` : ""}
+                ${u.status !== "Suspended" ? `<button type="button" class="ghost" style="min-height:34px;padding:4px 10px" data-u-status="Suspended" data-u-id="${u.id}">Suspend</button>` : ""}
+              </div>
+            </td>
+          </tr>`).join("");
+        tbl.querySelectorAll("[data-u-status]").forEach((btn) => {
+          btn.onclick = () => {
+            store.set("kx-admin-users", store.get("kx-admin-users", []).map((u) => u.id === btn.dataset.uId ? { ...u, status: btn.dataset.uStatus } : u));
+            render();
+          };
+        });
+      };
+      render();
     };
   </script>
 </body>

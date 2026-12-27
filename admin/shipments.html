@@ -9,10 +9,63 @@
 </head>
 <body data-page="admin-shipments">
   <div class="admin-shell"><main class="admin-main stack">
-    <h1>Shipments</h1>
-    <article class="card"><span class="tag">On the road</span><h3>KRS-2042 · Medium carton</h3><p class="muted">Trade Fair → Accra · pickup check passed</p></article>
-    <article class="card"><span class="tag warn">Pickup check</span><h3>KRS-2048 · Sack</h3><p class="muted">Over limit · waiting for sender to pay large carton price</p></article>
+    <h1>Shipments & packages</h1>
+    <div class="stack" style="margin-top:8px">
+      <h2 style="margin:0">Package orders</h2>
+      <div class="panel" style="overflow-x:auto"><table class="table" id="pkg-tbl"></table></div>
+    </div>
+    <div class="stack" style="margin-top:24px">
+      <h2 style="margin:0">Agent drop-off & pickup register</h2>
+      <div class="panel" style="overflow-x:auto"><table class="table" id="reg-tbl"></table></div>
+    </div>
   </main></div>
   <script src="../js/data.js"></script><script src="../js/app.js"></script>
+  <script>
+    window.pageInit = ({ D, store, orderKind }) => {
+      const render = () => {
+        const overrides = store.get("kx-admin-ship-status", {});
+        const pkgs = store.get("kx-orders", []).concat(D.orders).filter((o) => orderKind(o.type) === "package");
+        const reg = store.get("kx-agent-register", [
+          { id: "KRS-2042", kind: "Drop-off", item: "Medium carton", status: "Waiting for driver", code: "4821" },
+          { id: "KRS-2048", kind: "Pickup", item: "Sack", status: "Ready for recipient", code: "1190" }
+        ]);
+
+        document.getElementById("pkg-tbl").innerHTML =
+          "<tr><th>ID</th><th>Package</th><th>Route</th><th>Recipient</th><th>Status</th><th>Action</th></tr>" +
+          pkgs.map((p) => {
+            const st = overrides[p.id] || p.status;
+            const cls = st === "Delivered" || st === "On the road" ? "ok" : st === "Cancelled" ? "bad" : "warn";
+            return `<tr>
+              <td><b>${p.id}</b></td>
+              <td>${p.pack || p.title}</td>
+              <td>${p.from || "-"} → ${p.to || "-"}</td>
+              <td>${p.recipient || "-"}</td>
+              <td><span class="tag ${cls}">${st}</span></td>
+              <td>${st !== "Delivered" && st !== "Cancelled" ? `<button type="button" class="ghost" style="min-height:34px;padding:4px 10px" data-deliver="${p.id}">Mark delivered</button>` : ""}</td>
+            </tr>`;
+          }).join("");
+
+        document.getElementById("reg-tbl").innerHTML =
+          "<tr><th>Shipment ID</th><th>Type</th><th>Item</th><th>Code</th><th>Status</th></tr>" +
+          reg.map((r) => `<tr>
+            <td><b>${r.id}</b></td>
+            <td><span class="tag">${r.kind}</span></td>
+            <td>${r.item}</td>
+            <td>${r.code}</td>
+            <td><span class="tag ${r.status === "Collected" ? "ok" : "warn"}">${r.status}</span></td>
+          </tr>`).join("");
+
+        document.querySelectorAll("[data-deliver]").forEach((btn) => {
+          btn.onclick = () => {
+            const map = store.get("kx-admin-ship-status", {});
+            map[btn.dataset.deliver] = "Delivered";
+            store.set("kx-admin-ship-status", map);
+            render();
+          };
+        });
+      };
+      render();
+    };
+  </script>
 </body>
 </html>

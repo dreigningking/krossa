@@ -2,26 +2,63 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Listings · Admin</title>
+  <title>Goods · Admin</title>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="../css/app.css">
 </head>
 <body data-page="admin-listings">
   <div class="admin-shell"><main class="admin-main stack">
-    <h1>Listing review</h1>
-    <div id="list" class="stack"></div>
+    <h1>Goods & listings</h1>
+    <div class="panel" style="overflow-x:auto"><table class="table" id="tbl"></table></div>
   </main></div>
   <script src="../js/data.js"></script><script src="../js/app.js"></script>
   <script>
-    window.pageInit = ({ D, money }) => {
-      list.innerHTML = D.listings.filter((g) => !g.verified).concat(D.listings.slice(0, 3)).map((g) => `
-        <article class="card">
-          <span class="tag ${g.verified ? "ok" : "warn"}">${g.verified ? "Live" : "Pending"}</span>
-          <h3>${g.item}</h3>
-          <p class="muted">${g.who} · ${g.city} · ${money(g.currency, g.price)}</p>
-          <div class="row"><button class="btn">Approve</button><button class="ghost">Hide</button><button class="ghost">Mark verified</button></div>
-        </article>`).join("");
+    window.pageInit = ({ D, store, money }) => {
+      const tbl = document.getElementById("tbl");
+      const render = () => {
+        const sellerGoods = store.get("kx-seller-goods", []);
+        const overrides = store.get("kx-admin-listing-status", {});
+        const all = sellerGoods.map((g) => ({ ...g, source: "Seller Desk", who: "Seller" })).concat(D.listings.map((g) => ({ ...g, source: "Catalog" })));
+
+        tbl.innerHTML =
+          "<tr><th>Item</th><th>Category</th><th>Seller</th><th>City</th><th>Price</th><th>Status</th><th>Actions</th></tr>" +
+          all.map((g) => {
+            const st = overrides[g.id] || (g.status || (g.verified ? "Live" : "Pending"));
+            const cls = st === "Live" || st === "Verified" ? "ok" : st === "Hidden" ? "bad" : "warn";
+            return `<tr>
+              <td><b>${g.item}</b><br><span class="muted" style="font-size:0.82rem">${g.unit} · Stock ${g.stock}</span></td>
+              <td>${g.cat || "-"}</td>
+              <td>${g.who || "-"}</td>
+              <td>${g.city}</td>
+              <td>${money(g.currency || "₦", g.price)}</td>
+              <td><span class="tag ${cls}">${st}</span></td>
+              <td>
+                <div class="row" style="flex-wrap:nowrap;gap:6px">
+                  ${st !== "Live" ? `<button type="button" class="btn" style="min-height:34px;padding:4px 10px" data-act="Live" data-id="${g.id}">Approve</button>` : ""}
+                  ${st !== "Verified" ? `<button type="button" class="ghost" style="min-height:34px;padding:4px 10px" data-act="Verified" data-id="${g.id}">Verify</button>` : ""}
+                  ${st !== "Hidden" ? `<button type="button" class="ghost" style="min-height:34px;padding:4px 10px" data-act="Hidden" data-id="${g.id}">Hide</button>` : ""}
+                </div>
+              </td>
+            </tr>`;
+          }).join("");
+
+        tbl.querySelectorAll("[data-act]").forEach((btn) => {
+          btn.onclick = () => {
+            const id = btn.dataset.id;
+            const act = btn.dataset.act;
+            const map = store.get("kx-admin-listing-status", {});
+            map[id] = act;
+            store.set("kx-admin-listing-status", map);
+            const sg = store.get("kx-seller-goods", []);
+            if (sg.some((x) => x.id === id)) {
+              store.set("kx-seller-goods", sg.map((x) => x.id === id ? { ...x, status: act } : x));
+            }
+            render();
+          };
+        });
+      };
+      render();
     };
   </script>
 </body>

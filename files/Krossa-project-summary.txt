@@ -1,0 +1,91 @@
+KROSSA — BUSINESS, FINANCIAL & OPERATIONAL REVIEW
+Filtered to retain only business impact, financial, regulatory, and real-world operational items.
+(Mockup UI/UX items already implemented have been removed.)
+
+
+1. ACCOUNT & AUTHENTICATION COST
+
+Envisioned problems
+- Phone OTP via SMS is expensive at scale across five countries; making email optional forces costly SMS OTPs for login and verification.
+- Many market traders do not use email and are only comfortable with WhatsApp.
+
+Proposed solution
+- Use Phone number + WhatsApp OTP (via Meta WhatsApp Cloud API) as the primary login/verification channel for traders, which is significantly cheaper than SMS.
+- Keep Email as a free primary/fallback option for users who have it, and trigger SMS strictly as a backup.
+
+
+2. WALLET & MULTI-CURRENCY REGULATION
+
+Envisioned problems
+- Holding customer money in a platform wallet usually requires an e-money or payment licence from the regulator in each country of operation — a heavy legal and capital requirement for a starting product.
+- Cross-border trade across Nigeria (₦), Benin (CFA), Togo (CFA), Ghana (GH₵), and Côte d’Ivoire (CFA) introduces multi-currency settlement and refund complexity.
+
+Proposed solution
+- Exclude stored-balance Wallets from the MVP until the required payment licences are in place.
+- Process each order directly through licensed payment gateways (Paystack and Flutterwave) in the local currency of the market, trip, or shipment.
+- Avoid currency exchange at checkout unless explicitly part of the financial plan.
+
+
+3. PAYMENTS, ESCROW & OFF-PLATFORM LEAKAGE
+
+Envisioned problems
+- Offline drivers or operators may sell seats physically after an online booking if seat availability is not confirmed or synced.
+- Public or early-shared phone numbers allow buyers and sellers to move deals to phone/WhatsApp, bypassing platform fees and dispute protection.
+- No automated escrow hold, payout release, or refund request workflow: `order.html` shows a Cancel button message, but does not persist order cancellation, release seats/stock, or submit a refund request to Admin (`admin/disputes.html`).
+
+Proposed solution
+- Hide trader phone numbers until an offer is accepted or paid in-app; route negotiations through the platform.
+- Hold market deal funds in escrow until the buyer confirms receipt or the dispute window ends, then release payouts to sellers.
+- Settle sellers, drivers, and agents in their market's currency via Paystack/Flutterwave payout rules.
+- Publish and enforce clear cancellation and refund cutoff rules for rides, shipments, and unpaid accepted offers.
+
+
+4. RIDES, TOURS & CROSS-BORDER OPERATIONS
+
+Envisioned problems
+- Cross-border trips face border opening hours, travel document checks, and route-specific operator permits.
+- Tours and visitor transfers operate on different schedules, entry rules, and pricing than regular intercity seats.
+- Physical verification of driver licences, insurance, and roadworthiness papers is required outside the software.
+
+Proposed solution
+- Handle tours and visitor transfers as distinct products with their own schedules, entry rules, and pricing.
+- Verify operator permits and border requirements before approving cross-border routes.
+- Conduct physical/document KYC checks before approving drivers on the Admin panel.
+
+
+5. SEND GOODS & AGENT OPERATIONS
+
+Envisioned problems
+- Customers having to estimate or write down package weight and dimensions themselves leads to guessing and under-declaring, so quotes undercharge and drivers meet heavier or larger loads at pickup.
+- Senders may attempt to ship prohibited or restricted goods.
+- Real cross-border cargo requires customs/clearance documents, inspection, and a defined clearing process.
+- Physical shop verification, missing/damaged parcel liability, and agent commission payouts need clear operational rules.
+- Insurance/goods cover (1% add-on) creates claim liability that must be backed by clear terms and limits.
+
+Proposed solution
+- Require driver or agent physical inspection at pickup against the selected package tier; upgrade the price tier or refuse the parcel if over the limit.
+- Require recipient confirmation (via handover code) before closing a shipment and settling agent commissions.
+- Define prohibited goods rules, customs document requirements, and clear cover/claim limits.
+- Pay agents under a written commission rule through the payment provider after collected parcels are confirmed.
+
+
+6. MARKET MODERATION & LOCAL LANGUAGE SUPPORT
+
+Envisioned problems
+- Sellers may upload fake goods, prohibited items, or stolen photos without human/admin moderation.
+- Unpaid accepted offers can lock up seller stock indefinitely if there is no payment deadline.
+- Export/supplier deals require verified grade, moisture, packaging, and ready dates.
+- Market traders relying on French, Yoruba, Hausa, or Igbo still encounter English on forms, quotes, and error messages if translations are incomplete.
+
+Proposed solution
+- Enforce admin review for first-time sellers and sensitive categories, with ability to hide non-compliant listings.
+- Auto-release unpaid accepted offers if payment is not completed within the set deadline.
+- Open seller ratings only after verified delivery or completed pickup.
+- Complete full translations (and reliable voice/audio support where needed) across booking, payment, send, and offer flows before launch in each market.
+
+
+7. LAUNCH & COMPLIANCE PRIORITIES
+
+1. Start Paystack & Flutterwave multi-country business/CAC compliance in Week 1 so ₦, GH₵, and CFA collections and payouts are approved before launch.
+2. Enforce two-party server-side confirmation for rides, shipments, and market deals.
+3. Keep all financial flows (collections, escrow holds, refunds, and partner payouts) on licensed gateways with full audit records.

@@ -2,17 +2,67 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Operators · Admin</title>
+  <title>Drivers & Inspections · Admin</title>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="../css/app.css">
 </head>
 <body data-page="admin-operators">
   <div class="admin-shell"><main class="admin-main stack">
-    <h1>Operators</h1>
-    <article class="card"><span class="tag warn">Pending</span><h3>Jean-Luc · Cotonou</h3><p class="muted">Licence, insurance, and inspection uploaded.</p><div class="row"><button class="btn">Approve</button><button class="ghost">Reject</button></div></article>
-    <article class="card"><span class="tag ok">Approved</span><h3>Coastline Coaches · Lagos</h3><p class="muted">Inspection current · 12 published trips</p></article>
+    <h1>Drivers & vehicle inspections</h1>
+    <p class="muted" style="margin:0">Review driver licence, insurance, and vehicle inspection details before trips can be published.</p>
+    <div id="list" class="stack"></div>
   </main></div>
   <script src="../js/data.js"></script><script src="../js/app.js"></script>
+  <script>
+    window.pageInit = ({ store }) => {
+      const listEl = document.getElementById("list");
+      const seedOperators = () => {
+        if (store.get("kx-admin-operators", null)) return;
+        store.set("kx-admin-operators", [
+          { id: "OP-1", name: "Jean-Luc", city: "Cotonou", vehicle: "Minibus", plate: "BJ-441-AA", licence: "DL-BJ-8821", insurance: "INS-4012", inspect: "2026-12-28", docs: ["licence_jl.pdf", "insurance_jl.pdf"], status: "Pending" },
+          { id: "OP-2", name: "Coastline Coaches", city: "Lagos", vehicle: "Coach", plate: "LAG-902-XY", licence: "DL-NG-1190", insurance: "INS-9910", inspect: "2026-12-10", docs: ["fleet_papers.pdf"], status: "Approved" }
+        ]);
+      };
+
+      const render = () => {
+        seedOperators();
+        const userDriver = store.get("kx-role-driver", null);
+        const seeded = store.get("kx-admin-operators", []);
+        const all = (userDriver ? [{ ...userDriver, id: "__user_driver__", isUserRole: true }] : []).concat(seeded);
+        const badge = (s) => s === "Approved" ? "ok" : s === "Rejected" ? "bad" : "warn";
+
+        listEl.innerHTML = all.map((d) => `
+          <article class="card stack">
+            <div class="row" style="justify-content:space-between">
+              <span class="tag ${badge(d.status)}">${d.status}</span>
+              ${d.isUserRole ? '<span class="tag">Account submission</span>' : ""}
+            </div>
+            <h3 style="margin:0">${d.name} · ${d.city || ""}</h3>
+            <p class="muted" style="margin:0">${d.vehicle || "-"} · Plate: ${d.plate || "-"} · Inspection: ${d.inspect || "-"}</p>
+            <p class="muted" style="margin:0">Licence: ${d.licence || "-"} · Insurance: ${d.insurance || "-"}${(d.docs && d.docs.length) ? " · Docs: " + d.docs.join(", ") : ""}</p>
+            <div class="row">
+              ${d.status !== "Approved" ? `<button type="button" class="btn" data-status="Approved" data-id="${d.id}">Approve</button>` : ""}
+              ${d.status !== "Rejected" ? `<button type="button" class="ghost" data-status="Rejected" data-id="${d.id}">Reject</button>` : ""}
+            </div>
+          </article>`).join("");
+
+        listEl.querySelectorAll("[data-status]").forEach((btn) => {
+          btn.onclick = () => {
+            const id = btn.dataset.id;
+            const nextStatus = btn.dataset.status;
+            if (id === "__user_driver__") {
+              const cur = store.get("kx-role-driver", null);
+              if (cur) store.set("kx-role-driver", { ...cur, status: nextStatus });
+            } else {
+              store.set("kx-admin-operators", store.get("kx-admin-operators", []).map((x) => x.id === id ? { ...x, status: nextStatus } : x));
+            }
+            render();
+          };
+        });
+      };
+      render();
+    };
+  </script>
 </body>
 </html>

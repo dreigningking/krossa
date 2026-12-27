@@ -9,13 +9,56 @@
 </head>
 <body data-page="admin-agents">
   <div class="admin-shell"><main class="admin-main stack">
-    <h1>Agents</h1>
+    <h1>Agent applications</h1>
+    <p class="muted" style="margin:0">Approve or reject drop-off and pickup shop applications.</p>
     <div id="list" class="stack"></div>
   </main></div>
   <script src="../js/data.js"></script><script src="../js/app.js"></script>
   <script>
-    window.pageInit = ({ D }) => {
-      list.innerHTML = D.agents.map((a) => `<article class="card"><span class="tag ${a.status === "Approved" ? "ok" : "warn"}">${a.status}</span><h3>${a.name}</h3><p class="muted">${a.market} · ${a.shop} · ${a.city}</p>${a.status === "Pending" ? '<div class="row"><button class="btn">Approve</button><button class="ghost">Reject</button></div>' : ""}</article>`).join("");
+    window.pageInit = ({ D, store }) => {
+      const listEl = document.getElementById("list");
+      const seedAgents = () => {
+        if (store.get("kx-admin-agents", null)) return;
+        store.set("kx-admin-agents", D.agents.map((a) => ({ ...a })));
+      };
+
+      const render = () => {
+        seedAgents();
+        const userAgent = store.get("kx-role-agent", null);
+        const seeded = store.get("kx-admin-agents", []);
+        const all = (userAgent ? [{ ...userAgent, id: "__user_agent__", isUserRole: true }] : []).concat(seeded);
+        const badge = (s) => s === "Approved" ? "ok" : s === "Rejected" ? "bad" : "warn";
+
+        listEl.innerHTML = all.map((a) => `
+          <article class="card stack">
+            <div class="row" style="justify-content:space-between">
+              <span class="tag ${badge(a.status)}">${a.status}</span>
+              ${a.isUserRole ? '<span class="tag">Account submission</span>' : ""}
+            </div>
+            <h3 style="margin:0">${a.name}</h3>
+            <p class="muted" style="margin:0">${a.market} · ${a.shop} · ${a.city} · ${a.hours || ""}</p>
+            ${a.proof || (a.docs && a.docs.length) ? `<p class="muted" style="margin:0">Proof: ${a.proof || "-"}${(a.docs && a.docs.length) ? " · Docs: " + a.docs.join(", ") : ""}</p>` : ""}
+            <div class="row">
+              ${a.status !== "Approved" ? `<button type="button" class="btn" data-status="Approved" data-id="${a.id}">Approve</button>` : ""}
+              ${a.status !== "Rejected" ? `<button type="button" class="ghost" data-status="Rejected" data-id="${a.id}">Reject</button>` : ""}
+            </div>
+          </article>`).join("");
+
+        listEl.querySelectorAll("[data-status]").forEach((btn) => {
+          btn.onclick = () => {
+            const id = btn.dataset.id;
+            const nextStatus = btn.dataset.status;
+            if (id === "__user_agent__") {
+              const cur = store.get("kx-role-agent", null);
+              if (cur) store.set("kx-role-agent", { ...cur, status: nextStatus });
+            } else {
+              store.set("kx-admin-agents", store.get("kx-admin-agents", []).map((x) => x.id === id ? { ...x, status: nextStatus } : x));
+            }
+            render();
+          };
+        });
+      };
+      render();
     };
   </script>
 </body>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Requests & Offers · Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="../css/app.css">
+</head>
+<body data-page="admin-requests">
+  <div class="admin-shell"><main class="admin-main stack">
+    <h1>Buyer Requests & Offers</h1>
+
+    <div class="stack" style="margin-top:12px">
+      <h2 style="margin:0">Buyer Requests</h2>
+      <div class="panel" style="overflow-x:auto"><table class="table" id="req-tbl"></table></div>
+    </div>
+
+    <div class="stack" style="margin-top:24px">
+      <h2 style="margin:0">Supplier Offers</h2>
+      <div class="panel" style="overflow-x:auto"><table class="table" id="off-tbl"></table></div>
+    </div>
+  </main></div>
+  <script src="../js/data.js"></script><script src="../js/app.js"></script>
+  <script>
+    window.pageInit = ({ D, store, money }) => {
+      const render = () => {
+        const extraReqs = store.get("kx-buyer-requests", []);
+        const hiddenIds = store.get("kx-admin-hidden-requests", []);
+        const allReqs = extraReqs.concat(D.wanted).filter((r) => !hiddenIds.includes(r.id));
+        const offers = store.get("kx-request-offers", []);
+
+        document.getElementById("req-tbl").innerHTML =
+          "<tr><th>ID</th><th>Item</th><th>Qty</th><th>Buyer</th><th>Market / City</th><th>Offers</th><th>Action</th></tr>" +
+          allReqs.map((r) => {
+            const m = D.markets.find((x) => x.id === r.market);
+            const count = offers.filter((o) => o.requestId === r.id).length;
+            return `<tr>
+              <td>${r.id}</td>
+              <td><b>${r.item}</b></td>
+              <td>${r.qty}</td>
+              <td>${r.who || "-"}</td>
+              <td>${m ? m.name : r.market} · ${r.city}</td>
+              <td><span class="tag ${count ? "ok" : "warn"}">${count}</span></td>
+              <td><button type="button" class="ghost" style="min-height:34px;padding:4px 10px" data-remove-req="${r.id}">Remove</button></td>
+            </tr>`;
+          }).join("");
+
+        document.getElementById("off-tbl").innerHTML = offers.length ? (
+          "<tr><th>Offer ID</th><th>Request</th><th>Supplier</th><th>Amount</th><th>Qty</th><th>Status</th><th>Action</th></tr>" +
+          offers.map((o) => `<tr>
+            <td>${o.id}</td>
+            <td><b>${o.requestItem || o.requestId}</b></td>
+            <td>${o.supplier}<br><span class="muted" style="font-size:0.82rem">${o.phone || ""}</span></td>
+            <td>${money(o.currency || "₦", o.price)}</td>
+            <td>${o.qty}</td>
+            <td><span class="tag ${o.status === "Accepted" ? "ok" : o.status === "Declined" ? "bad" : "warn"}">${o.status}</span></td>
+            <td><button type="button" class="ghost" style="min-height:34px;padding:4px 10px" data-remove-offer="${o.id}">Remove</button></td>
+          </tr>`).join("")
+        ) : "<tr><td colspan='7' class='muted'>No supplier offers recorded yet.</td></tr>";
+
+        document.querySelectorAll("[data-remove-req]").forEach((btn) => {
+          btn.onclick = () => {
+            const id = btn.dataset.removeReq;
+            store.set("kx-buyer-requests", store.get("kx-buyer-requests", []).filter((r) => r.id !== id));
+            const hidden = store.get("kx-admin-hidden-requests", []);
+            if (!hidden.includes(id)) hidden.push(id);
+            store.set("kx-admin-hidden-requests", hidden);
+            render();
+          };
+        });
+        document.querySelectorAll("[data-remove-offer]").forEach((btn) => {
+          btn.onclick = () => {
+            store.set("kx-request-offers", store.get("kx-request-offers", []).filter((o) => o.id !== btn.dataset.removeOffer));
+            render();
+          };
+        });
+      };
+      render();
+    };
+  </script>
+</body>
+</html>

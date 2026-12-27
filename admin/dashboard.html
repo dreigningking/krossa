@@ -11,18 +11,40 @@
   <div class="admin-shell">
     <main class="admin-main stack">
       <h1>Dashboard</h1>
-      <div class="grid-4">
-        <div class="card stat"><span class="muted">Users</span><b>128</b></div>
-        <div class="card stat"><span class="muted">Trips today</span><b>14</b></div>
-        <div class="card stat"><span class="muted">Shipments</span><b>37</b></div>
-        <div class="card stat"><span class="muted">Open disputes</span><b>2</b></div>
-      </div>
-      <div class="panel">
-        <h2>Pending reviews</h2>
-        <p>1 operator · 1 agent · 3 listings · 2 refunds</p>
+      <div class="grid-4" id="dash-stats"></div>
+      <div class="panel stack">
+        <h2 style="margin:0">Pending approvals & reviews</h2>
+        <div class="grid-3" id="dash-queues"></div>
       </div>
     </main>
   </div>
   <script src="../js/data.js"></script><script src="../js/app.js"></script>
+  <script>
+    window.pageInit = ({ D, store }) => {
+      const userSeller = store.get("kx-role-seller", null);
+      const userDriver = store.get("kx-role-driver", null);
+      const userAgent = store.get("kx-role-agent", null);
+      const pendingSellers = (userSeller && userSeller.status === "Pending" ? 1 : 0) + (store.get("kx-admin-sellers", null) ? store.get("kx-admin-sellers", []).filter((x) => x.status === "Pending").length : 1);
+      const pendingDrivers = (userDriver && userDriver.status === "Pending" ? 1 : 0) + (store.get("kx-admin-operators", null) ? store.get("kx-admin-operators", []).filter((x) => x.status === "Pending").length : 1);
+      const pendingAgents = (userAgent && userAgent.status === "Pending" ? 1 : 0) + (store.get("kx-admin-agents", D.agents).filter((x) => x.status === "Pending").length);
+      const totalReqs = store.get("kx-buyer-requests", []).length + D.wanted.length;
+      const totalOffers = store.get("kx-request-offers", []).length;
+      const totalTrips = store.get("kx-driver-trips", []).length + D.trips.length;
+      const totalOrders = store.get("kx-orders", []).length + D.orders.length;
+
+      document.getElementById("dash-stats").innerHTML = `
+        <div class="card stat"><span class="muted">Users</span><b>${D.admin.users.length + 125}</b></div>
+        <div class="card stat"><span class="muted">Active trips</span><b>${totalTrips}</b></div>
+        <div class="card stat"><span class="muted">Requests / Offers</span><b>${totalReqs} / ${totalOffers}</b></div>
+        <div class="card stat"><span class="muted">Total orders</span><b>${totalOrders}</b></div>
+      `;
+
+      document.getElementById("dash-queues").innerHTML = `
+        <a class="card" href="sellers.html" style="text-decoration:none"><span class="tag warn">${pendingSellers} pending</span><h3>Seller applications</h3><p class="muted">Review shops & verification docs</p></a>
+        <a class="card" href="operators.html" style="text-decoration:none"><span class="tag warn">${pendingDrivers} pending</span><h3>Drivers & inspections</h3><p class="muted">Licence, insurance & vehicle checks</p></a>
+        <a class="card" href="agents.html" style="text-decoration:none"><span class="tag warn">${pendingAgents} pending</span><h3>Agent applications</h3><p class="muted">Drop-off & pickup shop approvals</p></a>
+      `;
+    };
+  </script>
 </body>
 </html>
